@@ -15,6 +15,7 @@ from aiohttp import web, WSMsgType
 import certificado
 import dsu
 
+VERSAO = "1.6 (jogo de tenis de mesa)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -299,6 +300,38 @@ async def ws_handler(request):
     return ws
 
 
+# Enderecos aceitos para cada pagina (maiusculas, barra no final e apelidos)
+APELIDOS = {
+    "/jogo": "/jogo", "/pingpong": "/jogo", "/ping-pong": "/jogo", "/pingpong.html": "/jogo",
+    "/tenis": "/jogo", "/tenisdemesa": "/jogo", "/game": "/jogo",
+    "/teste": "/teste", "/test": "/teste", "/controle": "/",
+}
+
+
+@web.middleware
+async def enderecos_flexiveis(request, handler):
+    caminho = request.path.rstrip("/").lower() or "/"
+    destino = APELIDOS.get(caminho)
+    if destino and destino != request.path:
+        raise web.HTTPFound(destino)
+    try:
+        return await handler(request)
+    except web.HTTPNotFound:
+        return web.Response(status=404, content_type="text/html", text=PAGINA_404.format(
+            caminho=request.path.replace("<", "&lt;"), versao=VERSAO))
+
+
+PAGINA_404 = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagina nao encontrada</title>
+<style>body{{margin:0;background:#111214;color:#e6e8eb;font-family:system-ui,sans-serif;padding:24px}}
+a{{color:#6fb8ff;font-size:20px}}li{{margin:10px 0}}small{{color:#8b8f97}}</style></head><body>
+<h2>Nao achei "{caminho}"</h2><p>Paginas deste controle:</p><ul>
+<li><a href="/">/</a> - controle no celular</li>
+<li><a href="/jogo">/jogo</a> - jogo de tenis de mesa (abra no PC)</li>
+<li><a href="/teste">/teste</a> - teste do giroscopio (abra no PC)</li></ul>
+<small>Versao {versao}</small></body></html>"""
+
+
 async def index(request):
     return web.FileResponse(os.path.join(PASTA_STATIC, "index.html"),
                             headers={"Cache-Control": "no-cache"})
@@ -356,7 +389,7 @@ def turbinar_windows():
 
 async def iniciar():
     turbinar_windows()
-    app = web.Application()
+    app = web.Application(middlewares=[enderecos_flexiveis])
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/teste", pagina_teste)
@@ -365,7 +398,17 @@ async def iniciar():
     app.router.add_static("/static", PASTA_STATIC)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", PORTA).start()
+    try:
+        await web.TCPSite(runner, "0.0.0.0", PORTA).start()
+    except OSError:
+        print("=" * 60)
+        print(f"  ! A porta {PORTA} ja esta em uso.")
+        print("    Provavelmente uma versao ANTIGA do controle ainda esta aberta.")
+        print("    Feche todas as janelas pretas do controle (ou reinicie o PC)")
+        print("    e abra o iniciar.bat de novo.")
+        print("=" * 60)
+        await runner.cleanup()
+        return
 
     ips = todos_ips()
     ctx, erro_https = certificado.contexto_ssl(ips)
@@ -381,7 +424,7 @@ async def iniciar():
 
     url = f"http://{ips[0]}:{PORTA}"
     print("=" * 60)
-    print("  CONTROLE XBOX 360 PELO CELULAR")
+    print(f"  CONTROLE XBOX 360 PELO CELULAR - versao {VERSAO}")
     print("=" * 60)
     if MODO_TESTE:
         print("  ! MODO TESTE: vgamepad/ViGEmBus nao encontrado.")
