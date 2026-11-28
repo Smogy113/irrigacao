@@ -131,6 +131,17 @@ class ServidorDSU(asyncio.DatagramProtocol):
             elif max([insc["todos"], *insc["slots"].values(), *insc["macs"].values()]) < agora:
                 del self.clientes[end]
 
+    def tem_emulador(self, slot):
+        """True se algum emulador esta recebendo os dados deste slot agora."""
+        agora = time.monotonic()
+        pad = self.pads.get(slot)
+        for insc in self.clientes.values():
+            if insc["todos"] > agora or insc["slots"].get(slot, 0) > agora:
+                return True
+            if pad and insc["macs"].get(pad.mac, 0) > agora:
+                return True
+        return False
+
     # ---- protocolo UDP ----
     def connection_made(self, transport):
         self.transporte = transport

@@ -82,6 +82,30 @@ que o terminal mostrar.
 - Luz do jogador e latência (ms) aparecem no topo.
 - Reconecta sozinho se o Wi-Fi cair; ao sair, o controle é solto (nada fica "preso").
 
+## 🏓 Jogo de Tênis de Mesa (já vem junto!)
+
+Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares como raquete.
+**Não precisa de emulador.**
+
+1. Rode o `iniciar.bat` e abra no PC: **http://localhost:8000/jogo** (coloque na TV, tela cheia com F11).
+2. Cada celular entra no **🏓 Modo Raquete** (veja abaixo como abrir o endereço https).
+3. No celular, aperte **A** para entrar no jogo. O 1º celular é o Lado 1, o 2º é o Lado 2.
+   Sozinho, você joga contra o **computador** (Fácil, Normal ou Difícil).
+4. Aperte **A** de novo (ou "Começar") para iniciar.
+
+**Como jogar:**
+- A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.
+- **Na hora certa** = bola reta · **adiantado** = vai para a esquerda · **atrasado** = para a direita.
+- **Gire** a raquete para mirar · balanço **forte** = bola rápida · de **baixo para cima** = efeito.
+- **Saque:** balance quando a bola estiver na sua mão.
+- **◎** (ou **A**) centraliza a raquete · **+** pausa · **C** (teclado) troca a câmera.
+- O celular **vibra** quando você acerta a bola.
+- Regras de verdade: saque quica dos dois lados, rede, fora, 2 saques para cada um, 11 pontos com 2 de vantagem.
+- Sem celular: **Enter** entra, **Espaço** rebate e **← →** miram.
+
+**Testar o giroscópio:** abra **http://localhost:8000/teste** no PC. Ela mostra o celular se mexendo
+em 3D, as leituras por segundo, os botões e se o Dolphin está recebendo o movimento.
+
 ## 🏓 Modo Raquete: jogar com movimento como no Wii / Switch
 
 O celular vira um **Wii Remote com sensor de movimento** (acelerômetro + giroscópio).

@@ -241,7 +241,7 @@
         <button data-v="0.03">Mínima</button><button data-v="0.08">Normal</button><button data-v="0.15">Grande</button></div></div>
     <div class="linha"><span>Movimento (giroscópio)</span>
       <div class="opcoes"><button id="abrirRaquete">🏓 Modo Raquete (Wii Remote)</button></div>
-      <small>Tênis de mesa, tênis, boliche… no Dolphin. Segure o celular como um Wii Remote.</small></div>
+      <small>Jogo de tênis de mesa: abra <b>http://localhost:8000/jogo</b> no PC. Também funciona no Dolphin (Wii).</small></div>
     <div class="linha"><span>Giroscópio também no modo controle</span>
       <div class="opcoes" data-cfg="mov">
         <button data-v="0">Desligado</button><button data-v="1">Ligado</button></div>
@@ -364,6 +364,8 @@
         linksHttps = d.https || [];
         nomeJogador = `<b>Jogador ${d.jogador}</b>${d.teste ? ' (teste)' : ''}`;
         mostrarStatus(); acenderLuz(d.jogador - 1);
+      } else if (d.t === 'toque') {          // o jogo pediu um "toque" (ex.: bola na raquete)
+        if (+cfg.tatil > 0) vibrar(d.ms);
       } else if (d.t === 'vib') {
         if (typeof d.led === 'number') acenderLuz(d.led);
         rumbleNivel = Math.min(1, Math.max(d.forte, d.fraco * 0.6) / 255);

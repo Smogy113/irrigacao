@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tênis de Mesa</title>
+<style>
+  :root {
+    --fundo: #0c0d10; --painel: #16181ccc; --borda: #ffffff22; --texto: #eef0f3; --fraco: #9aa0a8;
+    --l1: #ff5a4e; --l2: #4ea3ff; --verde: #3bb54a; --amarelo: #f2b705;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  canvas { display: block; }
+  .camada { position: fixed; pointer-events: none; }
+
+  #placar { top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch;
+            background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; overflow: hidden;
+            backdrop-filter: blur(6px); font-variant-numeric: tabular-nums; }
+  #placar .lado { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-width: 170px; }
+  #placar .lado.l2 { flex-direction: row-reverse; }
+  #placar .nome { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  #placar .pts { font-size: 34px; font-weight: 800; min-width: 44px; text-align: center; }
+  #placar .l1 .pts { color: var(--l1); } #placar .l2 .pts { color: var(--l2); }
+  #placar .saque { width: 10px; height: 10px; border-radius: 50%; background: transparent; flex: none; }
+  #placar .saque.on { background: var(--amarelo); box-shadow: 0 0 8px var(--amarelo); }
+  #placar .meio { display: flex; align-items: center; padding: 0 6px; color: var(--fraco); font-size: 20px; }
+
+  #mensagem { top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center;
+              font-size: clamp(30px, 6vw, 72px); font-weight: 900; letter-spacing: .02em;
+              text-shadow: 0 4px 24px #000c; opacity: 0; transition: opacity .2s, transform .2s; }
+  #mensagem small { display: block; font-size: .32em; font-weight: 600; opacity: .85; margin-top: 6px; }
+  #mensagem.on { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  #golpe { left: 50%; bottom: 90px; transform: translateX(-50%); font-size: 26px; font-weight: 800;
+           opacity: 0; transition: opacity .25s; text-shadow: 0 2px 12px #000; }
+  #golpe.on { opacity: 1; }
+  #dica { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 15px; color: var(--fraco);
+          background: var(--painel); padding: 8px 16px; border-radius: 99px; border: 1px solid var(--borda);
+          white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
+
+  #menu { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto;
+          background: radial-gradient(ellipse at center, #0c0d10aa, #0c0d10f2); padding: 16px; }
+  #menu.oculto { display: none; }
+  .caixa { background: #16181c; border: 1px solid var(--borda); border-radius: 18px; padding: 22px 24px;
+           width: min(720px, 100%); max-height: 100%; overflow: auto; }
+  .caixa h1 { margin: 0 0 4px; font-size: 30px; }
+  .caixa .sub { margin: 0 0 18px; color: var(--fraco); }
+  .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .vaga { border: 2px dashed var(--borda); border-radius: 14px; padding: 14px; min-height: 92px; }
+  .vaga.l1.ok { border: 2px solid var(--l1); } .vaga.l2.ok { border: 2px solid var(--l2); }
+  .vaga h3 { margin: 0 0 6px; font-size: 14px; color: var(--fraco); text-transform: uppercase; letter-spacing: .06em; }
+  .vaga .quem { font-size: 20px; font-weight: 700; }
+  .vaga .obs { font-size: 13px; color: var(--fraco); margin-top: 4px; }
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  .linha > span { color: var(--fraco); margin-right: 4px; }
+  button { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--borda); background: #22252b;
+           color: var(--texto); font-size: 15px; cursor: pointer; }
+  button.sel { background: var(--verde); border-color: var(--verde); color: #fff; }
+  button.grande { font-size: 18px; font-weight: 700; padding: 12px 22px; background: var(--verde); border-color: var(--verde); }
+  button:disabled { opacity: .4; cursor: default; }
+  .celulares { margin-top: 14px; font-size: 14px; color: var(--fraco); }
+  .celulares b { color: var(--texto); }
+  .como { margin-top: 18px; font-size: 14px; color: var(--fraco); line-height: 1.55; }
+  .como b { color: var(--texto); }
+  @media (max-width: 560px) { .lados { grid-template-columns: 1fr; } #placar .lado { min-width: 0; padding: 6px 10px; } }
+</style>
+</head>
+<body>
+<div id="placar" class="camada">
+  <div class="lado l1"><span class="saque" id="saque0"></span><span class="nome" id="nome0">Lado 1</span><span class="pts" id="pts0">0</span></div>
+  <div class="meio">–</div>
+  <div class="lado l2"><span class="saque" id="saque1"></span><span class="nome" id="nome1">Lado 2</span><span class="pts" id="pts1">0</span></div>
+</div>
+<div id="mensagem" class="camada"></div>
+<div id="golpe" class="camada"></div>
+<div id="dica" class="camada">Conectando ao servidor…</div>
+
+<div id="menu" class="camada">
+  <div class="caixa">
+    <h1>🏓 Tênis de Mesa</h1>
+    <p class="sub">Use o celular como raquete. No celular: <b>⚙ Ajustes → 🏓 Modo Raquete</b>.</p>
+    <div class="lados">
+      <div class="vaga l1" id="vaga0"><h3>Lado 1</h3><div class="quem">Aperte <b>A</b> no celular</div><div class="obs">ou Enter no teclado</div></div>
+      <div class="vaga l2" id="vaga1"><h3>Lado 2</h3><div class="quem">Computador</div><div class="obs">Um amigo aperta <b>A</b> para entrar</div></div>
+    </div>
+    <div class="linha" id="linhaNivel"><span>Computador:</span>
+      <button data-nivel="0">Fácil</button><button data-nivel="1">Normal</button><button data-nivel="2">Difícil</button></div>
+    <div class="linha"><span>Partida até:</span>
+      <button data-pontos="5">5</button><button data-pontos="11">11</button><button data-pontos="21">21</button></div>
+    <div class="linha"><button class="grande" id="comecar" disabled>Começar</button>
+      <button id="trocar">⇄ Trocar lados</button><button id="limpar">Esvaziar</button></div>
+    <div class="celulares" id="listaCel">Nenhum celular conectado.</div>
+    <div class="como">
+      <b>Como jogar:</b> segure o celular como uma raquete e aperte <b>◎</b> (ou <b>A</b>) para centralizar.
+      A raquete vai sozinha até a bola: você só <b>balança</b>.<br>
+      • <b>Na hora certa</b> = bola reta · <b>adiantado</b> = vai para a esquerda · <b>atrasado</b> = para a direita<br>
+      • <b>Gire</b> a raquete para mirar · balanço <b>forte</b> = bola rápida · de <b>baixo para cima</b> = efeito (topspin)<br>
+      • <b>Saque:</b> balance quando a bola estiver na sua mão · <b>+</b> pausa · <b>C</b> troca a câmera<br>
+      Sem celular: <b>Espaço</b> rebate, <b>← →</b> miram.
+    </div>
+  </div>
+</div>
+
+<script src="/static/vendor/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+  // ======================= Medidas oficiais (metros) =======================
+  const COMP = 2.74, LARG = 1.525, METADE = COMP / 2, REDE = 0.1525, ALT_MESA = 0.76;
+  const RAIO = 0.022, G = 9.81, ELAST = 0.88, PISO = -ALT_MESA;
+  const Z_IDEAL = 1.5, Z_MIN = 0.8, Z_MAX = 2.3;   // zona de rebatida (distancia da rede)
+  const LIMIAR_GIRO = 240;                          // graus/s para contar como balanco
+  const NIVEIS = [
+    { nome: 'Fácil',   erro: 0.7,  vel: 2.4, falha: 0.20, forca: [0.15, 0.45] },
+    { nome: 'Normal',  erro: 0.5,  vel: 3.4, falha: 0.11, forca: [0.3, 0.7] },
+    { nome: 'Difícil', erro: 0.36, vel: 5.0, falha: 0.06, forca: [0.5, 0.95] },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const aleat = (a, b) => a + Math.random() * (b - a);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  // ======================= Cena 3D =======================
+  if (!window.THREE) { $('dica').textContent = 'Erro: não carregou o motor 3D (static/vendor/three.min.js).'; return; }
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+  const cena = new THREE.Scene();
+  cena.background = new THREE.Color(0x101218);
+  cena.fog = new THREE.Fog(0x101218, 7, 16);
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 50);
+
+  cena.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1c22, 0.75));
+  const sol = new THREE.DirectionalLight(0xffffff, 0.85);
+  sol.position.set(1.5, 4, 2); sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048);
+  Object.assign(sol.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 10 });
+  cena.add(sol);
+
+  // chao
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.95 }));
+  chao.rotation.x = -Math.PI / 2; chao.position.y = PISO; chao.receiveShadow = true; cena.add(chao);
+  const marcas = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.25, 64), new THREE.MeshBasicMaterial({ color: 0x343844 }));
+  marcas.rotation.x = -Math.PI / 2; marcas.position.y = PISO + 0.002; cena.add(marcas);
+
+  // mesa
+  const matMesa = new THREE.MeshStandardMaterial({ color: 0x1d4f8f, roughness: 0.55 });
+  const tampo = new THREE.Mesh(new THREE.BoxGeometry(LARG, 0.03, COMP), matMesa);
+  tampo.position.y = -0.015; tampo.receiveShadow = true; tampo.castShadow = true; cena.add(tampo);
+  const matLinha = new THREE.MeshBasicMaterial({ color: 0xf4f6fa });
+  const linha = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.002, d), matLinha); m.position.set(x, 0.001, z); cena.add(m); };
+  linha(LARG, 0.02, 0, METADE - 0.01); linha(LARG, 0.02, 0, -METADE + 0.01);
+  linha(0.02, COMP, LARG / 2 - 0.01, 0); linha(0.02, COMP, -LARG / 2 + 0.01, 0); linha(0.003, COMP, 0, 0);
+  const matPe = new THREE.MeshStandardMaterial({ color: 0x2b2e35, metalness: 0.4, roughness: 0.5 });
+  for (const x of [-0.6, 0.6]) for (const z of [-1.1, 1.1]) {
+    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.05, ALT_MESA - 0.03, 0.05), matPe);
+    pe.position.set(x, PISO + (ALT_MESA - 0.03) / 2, z); pe.castShadow = true; cena.add(pe);
+  }
+  // rede
+  const rede = new THREE.Mesh(new THREE.PlaneGeometry(LARG + 0.3, REDE),
+    new THREE.MeshStandardMaterial({ color: 0x0b0c10, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  rede.position.set(0, REDE / 2, 0); cena.add(rede);
+  const faixa = new THREE.Mesh(new THREE.BoxGeometry(LARG + 0.3, 0.015, 0.006), matLinha);
+  faixa.position.set(0, REDE - 0.007, 0); cena.add(faixa);
+  for (const x of [-(LARG / 2 + 0.15), LARG / 2 + 0.15]) {
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, REDE + 0.02, 12), matPe);
+    poste.position.set(x, REDE / 2, 0); cena.add(poste);
+  }
+
+  // bola + sombra + rastro
+  const bolaMesh = new THREE.Mesh(new THREE.SphereGeometry(RAIO * 1.35, 20, 14),
+    new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0x552200, roughness: 0.35 }));
+  bolaMesh.castShadow = true; cena.add(bolaMesh);
+  const sombra = new THREE.Mesh(new THREE.CircleGeometry(RAIO * 1.6, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 }));
+  sombra.rotation.x = -Math.PI / 2; cena.add(sombra);
+  const N_RASTRO = 14, rastroPos = new Float32Array(N_RASTRO * 3);
+  const rastroGeo = new THREE.BufferGeometry(); rastroGeo.setAttribute('position', new THREE.BufferAttribute(rastroPos, 3));
+  const rastro = new THREE.Line(rastroGeo, new THREE.LineBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0.35 }));
+  cena.add(rastro);
+
+  // raquetes
+  function criarRaquete(cor) {
+    const g = new THREE.Group();
+    const lamina = new THREE.Group();
+    const frente = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.006, 32), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 }));
+    const verso = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.006, 32), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.7 }));
+    frente.rotation.x = verso.rotation.x = Math.PI / 2;
+    frente.position.z = 0.004; verso.position.z = -0.004;
+    lamina.add(frente, verso);
+    const cabo = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.025), new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.8 }));
+    cabo.position.y = -0.13;
+    g.add(lamina, cabo);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.transparent = true; } });
+    g.scale.setScalar(1.45);   // um pouco maior que a real, para enxergar bem na TV
+    const pivo = new THREE.Group(); pivo.add(g); cena.add(pivo);
+    pivo.userData.modelo = g;
+    pivo.userData.transparencia = v => g.traverse(o => { if (o.isMesh) o.material.opacity = v; });
+    return pivo;
+  }
+
+  // ======================= Audio =======================
+  let audio = null;
+  function som(tipo, intensidade = 1) {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      const f = { raquete: 520, mesa: 980, rede: 180, ponto: 660, chao: 300 }[tipo] || 600;
+      o.type = tipo === 'rede' ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(f * (0.9 + 0.2 * intensidade), t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.08);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25 * clamp(intensidade, 0.3, 1.2), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (tipo === 'ponto' ? 0.35 : 0.09));
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.4);
+      if (tipo === 'raquete') {     // "estalo" da borracha
+        const n = audio.createBufferSource(), b = audio.createBuffer(1, 2205, 44100), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 180);
+        const gn = audio.createGain(); gn.gain.value = 0.35 * clamp(intensidade, 0.3, 1.2);
+        n.buffer = b; n.connect(gn).connect(audio.destination); n.start(t);
+      }
+    } catch (_) {}
+  }
+  addEventListener('pointerdown', () => { if (audio && audio.state === 'suspended') audio.resume(); });
+
+  // ======================= Celulares (giroscopio) =======================
+  // Orientacao integrada do giroscopio, com a inclinacao corrigida pela gravidade (filtro de Mahony)
+  const qMul = (a, b) => [a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3], a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
+                          a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1], a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]];
+  const qNorm = q => { const n = Math.hypot(...q) || 1; return q.map(v => v / n); };
+  function qMat(q) {
+    const [w, x, y, z] = q;
+    return [[1 - 2*(y*y + z*z), 2*(x*y - w*z), 2*(x*z + w*y)], [2*(x*y + w*z), 1 - 2*(x*x + z*z), 2*(y*z - w*x)], [2*(x*z - w*y), 2*(y*z + w*x), 1 - 2*(x*x + y*y)]];
+  }
+  const celulares = new Map();   // numero do jogador -> estado do celular
+  function cel(j) {
+    if (!celulares.has(j)) celulares.set(j, { j, q: [1, 0, 0, 0], q0: [1, 0, 0, 0], ultimoTs: null, swing: null, golpes: [], ativo: 0 });
+    return celulares.get(j);
+  }
+  function movimento(c, a, r, ts) {
+    const dt = c.ultimoTs == null ? 0 : clamp((ts - c.ultimoTs) / 1000, 0, 0.1);
+    c.ultimoTs = ts; c.ativo = performance.now();
+    const RAD = Math.PI / 180;
+    let w = [r[1] * RAD, r[2] * RAD, r[0] * RAD];
+    const na = Math.hypot(...a);
+    if (na > 0.6 * G && na < 1.4 * G) {
+      const m = qMat(c.q), cima = [m[2][0], m[2][1], m[2][2]], an = a.map(v => v / na);
+      const e = [an[1]*cima[2] - an[2]*cima[1], an[2]*cima[0] - an[0]*cima[2], an[0]*cima[1] - an[1]*cima[0]];
+      w = w.map((v, i) => v + 1.5 * e[i]);
+    }
+    if (dt > 0) c.q = qNorm(c.q.map((v, i) => v + 0.5 * dt * qMul(c.q, [0, ...w])[i]));
+
+    // Detector de balanco: pega o pico da velocidade de giro
+    const mag = Math.hypot(r[0], r[1], r[2]), agora = performance.now();
+    if (!c.swing) {
+      if (mag > LIMIAR_GIRO && agora - (c.fimSwing || 0) > 250) c.swing = { pico: mag, beta: r[1], inicio: agora, tPico: agora };
+    } else {
+      if (mag > c.swing.pico) { c.swing.pico = mag; c.swing.beta = r[1]; c.swing.tPico = agora; }
+      if (mag < c.swing.pico * 0.65 || agora - c.swing.inicio > 300) {
+        c.golpes.push({ forca: clamp((c.swing.pico - LIMIAR_GIRO) / 700, 0, 1), spin: clamp(1.6 * c.swing.beta / c.swing.pico, -1, 1), tPico: c.swing.tPico });
+        c.swing = null; c.fimSwing = agora;
+      } else if (c.aoBalancar) {
+        // golpe imediato se a bola esta na zona e saindo dela (nao espera o pico terminar)
+        c.aoBalancar();
+      }
+    }
+  }
+  function centralizar(c) { c.q0 = c.q.slice(); }
+  // Rotacao da raquete em relacao a pose "centralizada", no mundo do celular (X dir, Y frente/TV, Z cima)
+  function rotacaoRelativa(c) {
+    const R = qMat(c.q), R0 = qMat(c.q0), D = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) for (let m = 0; m < 3; m++) D[i][k] += R[i][m] * R0[k][m];
+    return D;
+  }
+
+  // ======================= Estado do jogo =======================
+  const jogadores = [
+    { lado: 0, s: 1, tipo: 'cpu', j: null, nome: 'Lado 1', pontos: 0, x: 0, y: 0.25, raquete: criarRaquete(0xd8322a), anim: 0, mira: 0 },
+    { lado: 1, s: -1, tipo: 'cpu', j: null, nome: 'Computador', pontos: 0, x: 0, y: 0.25, raquete: criarRaquete(0x2a6ed8), anim: 0, mira: 0 },
+  ];
+  jogadores[0].tipo = 'vazio';
+  const bola = { p: new THREE.Vector3(0, 0.3, 1.5), v: new THREE.Vector3(), spin: 0, ativa: false };
+  const jogo = {
+    tela: 'menu', fase: 'saque', sacador: 0, primeiroSacador: 0, ultimo: 0, tocouRede: false,
+    nivel: 1, alvoPontos: 11, tempoFase: 0, pausado: false, camera: 'atras', cpu: null, rastro: [],
+    log: [], rebatidas: 0,
+  };
+  window.__jogo = { jogo, bola, jogadores, celulares };   // para testes
+
+  const outro = i => 1 - i;
+  const ladoDe = z => (z > 0 ? 0 : 1);
+  const nomeLado = i => jogadores[i].nome;
+
+  // ======================= Golpes =======================
+  // Calcula a velocidade para a bola cair no ponto alvo do outro lado em T segundos
+  function trajetoria(p0, alvo, T, gEf) {
+    return new THREE.Vector3((alvo.x - p0.x) / T, (RAIO - p0.y + 0.5 * gEf * T * T) / T, (alvo.z - p0.z) / T);
+  }
+  function alturaNaRede(p0, v, gEf) {
+    if (Math.sign(v.z) === Math.sign(p0.z) || v.z === 0) return -1;
+    const t = -p0.z / v.z;
+    return p0.y + v.y * t - 0.5 * gEf * t * t;
+  }
+
+  function rebater(i, forca, tempo, mira, spin) {
+    const jog = jogadores[i], s = jog.s;
+    const erro = Math.max(0, Math.abs(tempo) - 0.35);
+    const ruim = Math.abs(tempo) > 1.15;
+    // direita/esquerda do ponto de vista de quem rebate
+    let dir = tempo * 0.42 + mira * 0.55 + gauss() * (0.03 + 0.14 * erro) + (ruim ? gauss() * 0.5 : 0);
+    let prof = 0.35 + 0.55 * forca + gauss() * (0.04 + 0.12 * erro) + (ruim ? aleat(-0.3, 0.6) : 0);
+    dir = clamp(dir, -1.4, 1.4);
+    const alvo = { x: s * clamp(dir, -1.4, 1.4) * (LARG / 2), z: -s * clamp(prof, 0.12, 2.2) * METADE * 0.9 };
+    const gEf = G * (1 + 0.45 * spin);
+    let T = lerp(0.72, 0.36, forca) * (0.85 + 0.25 * Math.abs(bola.p.z - alvo.z) / COMP);
+    let v = trajetoria(bola.p, alvo, T, gEf);
+    if (!ruim) {   // ajuda a passar a rede quando o golpe foi bom
+      for (let k = 0; k < 12 && alturaNaRede(bola.p, v, gEf) < REDE + 0.035 + erro * 0.05; k++) { T *= 1.07; v = trajetoria(bola.p, alvo, T, gEf); }
+    }
+    bola.v.copy(v); bola.spin = spin;
+    jogo.ultimo = i; jogo.fase = 'voo'; jogo.tocouRede = false; jogo.rebatidas++;
+    jog.anim = 1;
+    som('raquete', 0.5 + forca * 0.7);
+    if (jog.tipo === 'celular') vibrarCelular(jog.j, 30 + Math.round(forca * 50));
+    if (jog.tipo !== 'cpu') {
+      const txt = Math.abs(tempo) < 0.3 ? '✨ Perfeito!' : tempo < 0 ? '⏪ Adiantado' : '⏩ Atrasado';
+      mostrarGolpe(`${txt}${forca > 0.7 ? ' · 💥 Forte' : ''}${spin > 0.4 ? ' · 🌀 Efeito' : ''}`, i);
+    }
+  }
+
+  // Saque: primeiro quique do proprio lado, depois do outro (procura a melhor trajetoria)
+  function sacar(i, forca, mira) {
+    const jog = jogadores[i], s = jog.s, p0 = bola.p.clone();
+    const alvoZ = -s * (0.45 + 0.6 * forca) * METADE;
+    let melhor = null;
+    for (let z1f = 0.25; z1f <= 1.05; z1f += 0.05) for (let T1 = 0.16; T1 <= 0.52; T1 += 0.02) {
+      const z1 = s * z1f * METADE * 0.95, vz = (z1 - p0.z) / T1, vy = (RAIO - p0.y + 0.5 * G * T1 * T1) / T1;
+      const vyImp = vy - G * T1; if (vyImp >= 0) continue;
+      const vy2 = -ELAST * vyImp, T2 = 2 * vy2 / G, z2 = z1 + vz * T2;
+      if (z2 * s > -0.15 || Math.abs(z2) > METADE - 0.05) continue;
+      const tn = -z1 / vz, yn = RAIO + vy2 * tn - 0.5 * G * tn * tn;
+      if (yn < REDE + 0.03) continue;
+      const nota = Math.abs(z2 - alvoZ) + yn * 0.6;
+      if (!melhor || nota < melhor.nota) melhor = { nota, vz, vy, T: T1 + T2 };
+    }
+    if (!melhor) melhor = { vz: -s * 3.2, vy: 0.4, T: 0.9 };
+    const alvoX = s * clamp(mira * 0.5 + gauss() * 0.08, -0.6, 0.6) * (LARG / 2);
+    bola.v.set((alvoX - p0.x) / melhor.T, melhor.vy, melhor.vz);
+    bola.spin = 0; bola.ativa = true;
+    jogo.ultimo = i; jogo.fase = 'saque1'; jogo.tocouRede = false;
+    dica('Balance quando a bola chegar perto · ◎ centraliza a raquete · + pausa');
+    jog.anim = 1;
+    som('raquete', 0.6 + forca * 0.4);
+    if (jog.tipo === 'celular') vibrarCelular(jog.j, 35);
+  }
+
+  // Tentativa de golpe de um jogador humano (celular ou teclado)
+  // atraso = segundos desde o pico do balanco (o golpe so e confirmado depois do pico)
+  function tentarGolpe(i, forca, spin, atraso = 0) {
+    if (jogo.tela !== 'jogo' || jogo.pausado) return;
+    const jog = jogadores[i];
+    if (jogo.fase === 'saque' && jogo.sacador === i && jogo.tempoFase > 0.4) { sacar(i, forca, jog.mira); return; }
+    const zs = bola.p.z * jog.s;
+    if (!podeRebater(i)) {
+      const vindo = bola.ativa && jogo.ultimo !== i && bola.v.z * jog.s > 0 && ['voo', 'recebido', 'saque2'].includes(jogo.fase);
+      if (vindo && zs < Z_MIN) mostrarGolpe('⏪ Cedo demais!', i);
+      return;
+    }
+    if (Math.abs(bola.p.x - jog.x) > 0.5) { mostrarGolpe('🙈 Não alcançou', i); return; }
+    const zsNoPico = zs - bola.v.z * jog.s * clamp(atraso, 0, 0.15);
+    rebater(i, forca, (zsNoPico - Z_IDEAL) / 0.55, jog.mira, spin);
+  }
+  function podeRebater(i) {
+    if (jogo.fase !== 'recebido' || jogo.ultimo === i) return false;
+    const zs = bola.p.z * jogadores[i].s;
+    return zs > Z_MIN && zs < Z_MAX && bola.p.y > -0.3 && bola.v.z * jogadores[i].s > 0;
+  }
+
+  // ======================= Regras =======================
+  function quique(lado) {
+    som('mesa', clamp(Math.abs(bola.v.y) / 3, 0.3, 1));
+    const f = jogo.fase, u = jogo.ultimo;
+    if (f === 'saque1') { if (lado === u) jogo.fase = 'saque2'; else ponto(u, 'Saque errado'); }
+    else if (f === 'saque2') { if (lado !== u) jogo.fase = 'recebido'; else ponto(u, 'Quicou duas vezes'); }
+    else if (f === 'voo') { if (lado !== u) jogo.fase = 'recebido'; else ponto(u, jogo.tocouRede ? 'Na rede!' : 'Quicou do próprio lado'); }
+    else if (f === 'recebido') ponto(outro(u), 'Quicou duas vezes');
+  }
+  function fora() {
+    const f = jogo.fase;
+    if (f === 'recebido') ponto(outro(jogo.ultimo), 'Não rebateu');
+    else if (f === 'saque1' || f === 'saque2' || f === 'voo') ponto(jogo.ultimo, jogo.tocouRede ? 'Na rede!' : 'Fora!');
+  }
+  function ponto(perdedor, motivo) {
+    if (jogo.fase === 'fim') return;
+    const venc = outro(perdedor);
+    jogadores[venc].pontos++;
+    jogo.log.push({ ponto: venc, motivo, rebatidas: jogo.rebatidas });
+    jogo.fase = 'fim'; jogo.tempoFase = 0;
+    som('ponto');
+    atualizarPlacar();
+    const [a, b] = [jogadores[0].pontos, jogadores[1].pontos];
+    const fimJogo = (a >= jogo.alvoPontos || b >= jogo.alvoPontos) && Math.abs(a - b) >= 2;
+    if (fimJogo) {
+      mostrarMensagem(`🏆 ${nomeLado(venc)} venceu!`, `${a} × ${b} · A (ou Enter) joga de novo · − (ou M) volta ao menu`, 99);
+      jogo.tela = 'fimJogo';
+    } else {
+      mostrarMensagem(`Ponto: ${nomeLado(venc)}`, motivo, 1.5);
+      if (jogadores[perdedor].tipo === 'celular') vibrarCelular(jogadores[perdedor].j, 120);
+    }
+  }
+  function proximoSaque() {
+    const t = jogadores[0].pontos + jogadores[1].pontos;
+    const deuce = jogadores[0].pontos >= jogo.alvoPontos - 1 && jogadores[1].pontos >= jogo.alvoPontos - 1;
+    jogo.sacador = (jogo.primeiroSacador + (deuce ? t : Math.floor(t / 2))) % 2;
+    jogo.fase = 'saque'; jogo.tempoFase = 0; jogo.tocouRede = false;
+    bola.ativa = false; bola.v.set(0, 0, 0); bola.spin = 0; jogo.rastro = []; jogo.rebatidas = 0;
+    jogo.cpu = null;
+    atualizarPlacar();
+    const sac = jogadores[jogo.sacador];
+    dica(sac.tipo === 'cpu' ? `${sac.nome} vai sacar…` : `${sac.nome}: balance a raquete para sacar`);
+  }
+
+  // ======================= Fisica =======================
+  function passoFisica(dt) {
+    if (!bola.ativa) return;
+    const gEf = G * (1 + 0.45 * bola.spin);
+    const zAntes = bola.p.z;
+    bola.v.y -= gEf * dt;
+    bola.v.multiplyScalar(1 - 0.08 * dt);     // um pouco de resistencia do ar
+    bola.p.addScaledVector(bola.v, dt);
+    // rede
+    if (Math.sign(zAntes) !== Math.sign(bola.p.z) && Math.abs(bola.p.x) < LARG / 2 + 0.15 && bola.p.y < REDE + RAIO && bola.p.y > -0.02) {
+      bola.p.z = Math.sign(zAntes) * (RAIO + 0.001);
+      bola.v.z *= -0.22; bola.v.x *= 0.5; bola.v.y = Math.abs(bola.v.y) * 0.2;
+      jogo.tocouRede = true; som('rede');
+    }
+    // mesa
+    if (bola.v.y < 0 && bola.p.y < RAIO && bola.p.y > -0.04 && Math.abs(bola.p.x) <= LARG / 2 && Math.abs(bola.p.z) <= METADE) {
+      bola.p.y = RAIO;
+      bola.v.y = -bola.v.y * ELAST;
+      bola.v.z *= 1 + 0.06 * bola.spin; bola.v.x *= 0.97;
+      bola.spin *= 0.6;
+      quique(ladoDe(bola.p.z));
+    }
+    // chao ou longe demais
+    if (bola.p.y < PISO + RAIO || Math.abs(bola.p.z) > 4.5 || Math.abs(bola.p.x) > 3.5) {
+      if (bola.p.y < PISO + RAIO) { bola.p.y = PISO + RAIO; bola.v.y = Math.abs(bola.v.y) * 0.5; bola.v.multiplyScalar(0.6); som('chao', 0.4); }
+      fora();
+      if (Math.abs(bola.v.y) < 0.3) bola.ativa = false;
+    }
+  }
+
+  // ======================= Computador =======================
+  function pensarCpu(i, dt) {
+    const jog = jogadores[i], nv = NIVEIS[jogo.nivel];
+    // saque
+    if (jogo.fase === 'saque' && jogo.sacador === i) {
+      if (jogo.tempoFase > 1.1) sacar(i, aleat(...nv.forca), aleat(-1, 1));
+      return;
+    }
+    if (jogo.fase === 'recebido' && jogo.ultimo !== i) {
+      if (!jogo.cpu) {   // decide uma vez por bola
+        const vel = bola.v.length();
+        // bola rapida, com efeito ou de rally longo = mais chance de errar
+        const chance = nv.falha + Math.max(0, vel - 4) * 0.03 + Math.max(0, bola.spin) * 0.05 + Math.min(0.08, jogo.rebatidas * 0.004);
+        jogo.cpu = { zHit: Z_IDEAL + gauss() * nv.erro * 0.3, erra: Math.random() < chance };
+      }
+      const zs = bola.p.z * jog.s;
+      if (!jogo.cpu.erra && podeRebater(i) && zs >= jogo.cpu.zHit) {
+        if (Math.abs(bola.p.x - jog.x) <= 0.5) {
+          const tempo = (zs - Z_IDEAL) / 0.55 + gauss() * nv.erro * 0.7;
+          rebater(i, aleat(...nv.forca), clamp(tempo, -1.1, 1.1), aleat(-0.9, 0.9), aleat(0, 0.7));
+          jogo.cpu = null;
+        } else jogo.cpu.erra = true;   // nao alcancou: deixa passar
+      }
+    }
+  }
+
+  // Raquetes vao sozinhas ate a bola (o jogador so balanca)
+  function moverRaquetes(dt) {
+    for (const jog of jogadores) {
+      let alvoX = 0, alvoY = 0.28, vel = jog.tipo === 'cpu' ? NIVEIS[jogo.nivel].vel : 7;
+      const vindo = bola.ativa && (jogo.fase === 'recebido' || jogo.fase === 'voo' || jogo.fase === 'saque2' || jogo.fase === 'saque1') && jogo.ultimo !== jog.lado;
+      if (jogo.fase === 'saque' && jogo.sacador === jog.lado) { alvoX = jog.s * 0.25; alvoY = 0.2; }
+      else if (vindo && bola.v.z * jog.s > 0.1) {
+        const t = clamp((Z_IDEAL * jog.s - bola.p.z) / bola.v.z, 0, 2);
+        alvoX = clamp(bola.p.x + bola.v.x * t, -1.3, 1.3);
+        alvoY = clamp(bola.p.y + 0.12, 0.05, 0.7);
+      }
+      jog.x += clamp(alvoX - jog.x, -vel * dt, vel * dt);
+      jog.y += clamp(alvoY - jog.y, -2.5 * dt, 2.5 * dt);
+      jog.anim = Math.max(0, jog.anim - dt * 5);
+    }
+  }
+
+  const qBase = [new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Quaternion()];
+  const mTmp = new THREE.Matrix4(), qTmp = new THREE.Quaternion(), qAnim = new THREE.Quaternion();
+  function desenharRaquetes() {
+    for (const jog of jogadores) {
+      const r = jog.raquete;
+      r.visible = jog.tipo !== 'vazio';
+      r.position.set(jog.x + jog.s * -0.12, jog.y + 0.08, jog.s * (Z_IDEAL + 0.05));
+      // na camera de tras, a raquete de perto fica menor e transparente para nao tapar a bola
+      const perto = jogo.camera === 'atras' && jog.lado === 0 && jogo.tela !== 'menu';
+      r.userData.modelo.scale.setScalar(perto ? 1.1 : 1.45);
+      r.userData.transparencia(perto ? 0.45 : 1);
+      const c = jog.tipo === 'celular' ? celulares.get(jog.j) : null;
+      if (c) {
+        // celular -> mundo do jogo: X -> x*s, Y(frente) -> -z*s, Z(cima) -> y
+        const D = rotacaoRelativa(c), s = jog.s;
+        const M = [[s, 0, 0], [0, 0, 1], [0, -s, 0]];
+        const Rg = [[0,0,0],[0,0,0],[0,0,0]];
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+          let v = 0; for (let k = 0; k < 3; k++) for (let m = 0; m < 3; m++) v += M[a][k] * D[k][m] * M[b][m];
+          Rg[a][b] = v;
+        }
+        mTmp.set(Rg[0][0], Rg[0][1], Rg[0][2], 0, Rg[1][0], Rg[1][1], Rg[1][2], 0, Rg[2][0], Rg[2][1], Rg[2][2], 0, 0, 0, 0, 1);
+        qTmp.setFromRotationMatrix(mTmp);
+        r.quaternion.copy(qTmp).multiply(qBase[jog.lado]);
+        // mira: quanto a raquete esta virada para a esquerda/direita (giro em torno do eixo vertical)
+        const f = [D[0][1], D[1][1]];
+        jog.mira = clamp(-Math.atan2(-f[0], f[1]) / 0.6, -1, 1);
+      } else {
+        // computador/teclado: animacao simples de balanco
+        qAnim.setFromAxisAngle(new THREE.Vector3(0, 1, 0), jog.s * (jog.anim * 1.4 - 0.2));
+        r.quaternion.copy(qBase[jog.lado]).premultiply(qAnim);
+      }
+    }
+  }
+
+  // ======================= Interface =======================
+  let tMsg = 0, tGolpe = 0;
+  function mostrarMensagem(t, sub = '', dur = 1.5) { $('mensagem').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); $('mensagem').classList.add('on'); tMsg = dur; }
+  function mostrarGolpe(t, i) { $('golpe').textContent = t; $('golpe').style.color = i === 0 ? 'var(--l1)' : 'var(--l2)'; $('golpe').classList.add('on'); tGolpe = 1.0; }
+  function dica(t) { $('dica').textContent = t; }
+  function atualizarPlacar() {
+    for (const i of [0, 1]) {
+      $('pts' + i).textContent = jogadores[i].pontos;
+      $('nome' + i).textContent = jogadores[i].nome;
+      $('saque' + i).classList.toggle('on', jogo.sacador === i && jogo.tela !== 'menu');
+    }
+  }
+
+  function nomeJogador(jog) {
+    if (jog.tipo === 'celular') return `📱 Jogador ${jog.j}`;
+    if (jog.tipo === 'teclado') return '⌨ Teclado';
+    if (jog.tipo === 'cpu') return `🤖 Computador (${NIVEIS[jogo.nivel].nome})`;
+    return '—';
+  }
+  let ultimoStatus = [];
+  function atualizarMenu() {
+    for (const i of [0, 1]) {
+      const jog = jogadores[i], vaga = $('vaga' + i);
+      jog.nome = jog.tipo === 'vazio' ? `Lado ${i + 1}` : nomeJogador(jog).replace(/ \(.*\)/, '');
+      vaga.classList.toggle('ok', jog.tipo !== 'vazio');
+      vaga.querySelector('.quem').innerHTML = jog.tipo === 'vazio' ? 'Aperte <b>A</b> no celular' : nomeJogador(jog);
+      vaga.querySelector('.obs').innerHTML = jog.tipo === 'vazio' ? 'ou Enter no teclado'
+        : jog.tipo === 'cpu' ? 'Um amigo aperta <b>A</b> para entrar' : 'Pronto ✓';
+    }
+    $('linhaNivel').style.display = jogadores.some(j => j.tipo === 'cpu') ? '' : 'none';
+    document.querySelectorAll('[data-nivel]').forEach(b => b.classList.toggle('sel', +b.dataset.nivel === jogo.nivel));
+    document.querySelectorAll('[data-pontos]').forEach(b => b.classList.toggle('sel', +b.dataset.pontos === jogo.alvoPontos));
+    const humanos = jogadores.filter(j => j.tipo === 'celular' || j.tipo === 'teclado').length;
+    $('comecar').disabled = humanos === 0;
+    const lista = ultimoStatus.map(p => {
+      const c = celulares.get(p.j), mexendo = c && performance.now() - c.ativo < 1500;
+      return `<b>📱 Jogador ${p.j}</b> ${mexendo ? '🟢 movimento ok' : '⚪ sem movimento (entre no Modo Raquete)'}`;
+    });
+    $('listaCel').innerHTML = lista.length ? 'Celulares: ' + lista.join(' · ') : 'Nenhum celular conectado. Abra o controle no celular.';
+    atualizarPlacar();
+  }
+
+  function entrar(tipo, j) {
+    if (jogadores.some(p => p.tipo === tipo && p.j === j)) return false;
+    const vaga = jogadores.find(p => p.tipo === 'vazio') || jogadores.find(p => p.tipo === 'cpu');
+    if (!vaga) return false;
+    vaga.tipo = tipo; vaga.j = j;
+    if (jogadores[0].tipo !== 'vazio' && jogadores[1].tipo === 'vazio') jogadores[1].tipo = 'cpu';
+    atualizarMenu();
+    return true;
+  }
+  function comecar() {
+    if (jogadores.every(j => j.tipo === 'vazio' || j.tipo === 'cpu')) return;
+    for (const j of jogadores) { if (j.tipo === 'vazio') j.tipo = 'cpu'; j.pontos = 0; }
+    atualizarMenu();
+    for (const j of jogadores) if (j.tipo === 'celular') centralizar(cel(j.j));
+    jogo.camera = jogadores[1].tipo === 'cpu' ? 'atras' : 'lado';
+    jogo.primeiroSacador = Math.random() < 0.5 ? 0 : 1;
+    jogo.tela = 'jogo'; jogo.pausado = false;
+    $('menu').classList.add('oculto');
+    mostrarMensagem('Vamos jogar!', 'Raquete centralizada: segure como na hora de rebater', 2);
+    proximoSaque();
+  }
+  function voltarMenu() {
+    jogo.tela = 'menu'; jogo.pausado = false; bola.ativa = false;
+    $('menu').classList.remove('oculto'); $('mensagem').classList.remove('on');
+    atualizarMenu(); dica('Aperte A no celular para entrar');
+  }
+  function pausar(sim) {
+    if (jogo.tela !== 'jogo') return;
+    jogo.pausado = sim;
+    if (sim) mostrarMensagem('⏸ Pausa', '+ continua · − volta ao menu', 999); else $('mensagem').classList.remove('on');
+  }
+
+  document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => { jogo.nivel = +b.dataset.nivel; atualizarMenu(); }));
+  document.querySelectorAll('[data-pontos]').forEach(b => b.addEventListener('click', () => { jogo.alvoPontos = +b.dataset.pontos; atualizarMenu(); }));
+  $('comecar').addEventListener('click', comecar);
+  $('trocar').addEventListener('click', () => {
+    const [a, b] = jogadores;
+    [a.tipo, b.tipo] = [b.tipo, a.tipo]; [a.j, b.j] = [b.j, a.j];
+    if (a.tipo === 'cpu' && b.tipo === 'vazio') { a.tipo = 'vazio'; b.tipo = 'cpu'; }
+    atualizarMenu();
+  });
+  $('limpar').addEventListener('click', () => { jogadores[0].tipo = 'vazio'; jogadores[1].tipo = 'cpu'; jogadores[0].j = jogadores[1].j = null; atualizarMenu(); });
+
+  // ======================= Entradas =======================
+  function ladoDoCelular(j) { return jogadores.findIndex(p => p.tipo === 'celular' && p.j === j); }
+  function botaoCelular(j, k, v) {
+    if (!v) return;
+    const i = ladoDoCelular(j);
+    if (jogo.tela === 'menu') {
+      if (k === 'A') { if (i < 0) entrar('celular', j); else comecar(); }
+      else if (k === 'START' && i >= 0) comecar();
+      else if (k === 'LEFT' || k === 'RIGHT') { jogo.nivel = clamp(jogo.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); atualizarMenu(); }
+      return;
+    }
+    if (jogo.tela === 'fimJogo') { if (k === 'A' || k === 'START') comecar(); else if (k === 'BACK') voltarMenu(); return; }
+    if (i < 0) return;
+    if (k === 'RB' || k === 'A') { centralizar(cel(j)); mostrarGolpe('◎ Raquete centralizada', i); }
+    else if (k === 'START') pausar(!jogo.pausado);
+    else if (k === 'BACK' && jogo.pausado) voltarMenu();
+  }
+
+  const teclas = new Set();
+  addEventListener('keydown', e => {
+    if (e.repeat) return;
+    teclas.add(e.code);
+    const i = jogadores.findIndex(p => p.tipo === 'teclado');
+    if (e.code === 'Enter') {
+      if (jogo.tela === 'menu') { if (i < 0) entrar('teclado', 'tec'); else comecar(); }
+      else if (jogo.tela === 'fimJogo') comecar();
+    } else if (e.code === 'Space' && i >= 0) { e.preventDefault(); tentarGolpe(i, 0.55, 0.2); }
+    else if (e.code === 'KeyP' || e.code === 'Escape') { if (jogo.tela === 'jogo') pausar(!jogo.pausado); }
+    else if (e.code === 'KeyM' && (jogo.pausado || jogo.tela === 'fimJogo')) voltarMenu();
+    else if (e.code === 'KeyC') jogo.camera = jogo.camera === 'atras' ? 'lado' : 'atras';
+  });
+  addEventListener('keyup', e => teclas.delete(e.code));
+
+  // ======================= Conexao com o servidor =======================
+  let monitor = null;
+  function vibrarCelular(j, ms) { if (monitor && monitor.readyState === 1) monitor.send(JSON.stringify({ t: 'vibrar', j, ms })); }
+  function conectar() {
+    monitor = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/monitor`);
+    monitor.onopen = () => { if (jogo.tela === 'menu') dica('Aperte A no celular para entrar (ou Enter no teclado)'); };
+    monitor.onclose = () => { dica('Reconectando ao servidor…'); setTimeout(conectar, 1000); };
+    monitor.onmessage = e => {
+      const d = JSON.parse(e.data);
+      if (d.t === 'm') movimento(cel(d.j), d.a, d.r, d.ts);
+      else if (d.t === 'b') botaoCelular(d.j, d.k, d.v);
+      else if (d.t === 'status') {
+        ultimoStatus = d.jogadores;
+        const ativos = new Set(d.jogadores.map(p => p.j));
+        for (const jog of jogadores) if (jog.tipo === 'celular' && !ativos.has(jog.j)) {
+          if (jogo.tela === 'jogo') { pausar(true); mostrarMensagem('📵 Celular desconectou', `Jogador ${jog.j} saiu · − volta ao menu`, 999); }
+          if (jogo.tela === 'menu') { jog.tipo = jog.lado === 0 ? 'vazio' : 'cpu'; jog.j = null; }
+        }
+        if (jogo.tela === 'menu') atualizarMenu();
+      }
+    };
+  }
+
+  // ======================= Laco principal =======================
+  const camAlvo = new THREE.Vector3(), camPos = new THREE.Vector3();
+  function ajustarTela() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  addEventListener('resize', ajustarTela); ajustarTela();
+
+  let anterior = performance.now();
+  function quadro(agora) {
+    const dt = Math.min(0.05, (agora - anterior) / 1000); anterior = agora;
+
+    if (jogo.tela === 'jogo' && !jogo.pausado) {
+      jogo.tempoFase += dt;
+      // golpes vindos dos celulares
+      for (const jog of jogadores) {
+        if (jog.tipo === 'teclado') jog.mira = (teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('ArrowLeft') ? 1 : 0);
+        if (jog.tipo !== 'celular') continue;
+        const c = celulares.get(jog.j);
+        if (!c) continue;
+        // balanco ainda subindo mas a bola esta saindo da zona: rebate agora
+        c.aoBalancar = () => { if (podeRebater(jog.lado) && bola.p.z * jog.s > Z_MAX - 0.25) { c.golpes.push({ forca: clamp((c.swing.pico - LIMIAR_GIRO) / 700, 0, 1), spin: clamp(1.6 * c.swing.beta / c.swing.pico, -1, 1), tPico: c.swing.tPico }); c.swing = null; c.fimSwing = performance.now(); } };
+        while (c.golpes.length) { const g = c.golpes.shift(); tentarGolpe(jog.lado, g.forca, g.spin, g.tPico ? (performance.now() - g.tPico) / 1000 : 0); }
+      }
+      for (const jog of jogadores) if (jog.tipo === 'cpu') pensarCpu(jog.lado, dt);
+      moverRaquetes(dt);
+      // bola na mao do sacador
+      if (jogo.fase === 'saque') {
+        const s = jogadores[jogo.sacador];
+        bola.p.set(s.x + s.s * -0.05, 0.22 + 0.07 * Math.abs(Math.sin(jogo.tempoFase * 3.2)), s.s * (METADE + 0.12));
+      }
+      const passos = 8;
+      for (let k = 0; k < passos; k++) passoFisica(dt / passos);
+      if (jogo.fase === 'fim' && jogo.tempoFase > 1.6) proximoSaque();
+    } else {
+      for (const jog of jogadores) if (jog.tipo === 'celular') { const c = celulares.get(jog.j); if (c) c.golpes.length = 0; }
+      if (jogo.tela === 'menu') { jogo.tempoFase += dt; bola.p.set(Math.sin(agora / 900) * 0.5, 0.18 + Math.abs(Math.sin(agora / 260)) * 0.35, Math.cos(agora / 1300) * 1.0); }
+    }
+
+    // desenho
+    bolaMesh.position.copy(bola.p);
+    const sobreMesa = Math.abs(bola.p.x) <= LARG / 2 && Math.abs(bola.p.z) <= METADE && bola.p.y >= 0;
+    sombra.position.set(bola.p.x, sobreMesa ? 0.002 : PISO + 0.002, bola.p.z);
+    sombra.material.opacity = clamp(0.55 - (bola.p.y - (sobreMesa ? 0 : PISO)) * 0.5, 0.12, 0.55);
+    jogo.rastro.unshift(bola.p.clone()); if (jogo.rastro.length > N_RASTRO) jogo.rastro.pop();
+    for (let k = 0; k < N_RASTRO; k++) { const p = jogo.rastro[Math.min(k, jogo.rastro.length - 1)] || bola.p; rastroPos.set([p.x, p.y, p.z], k * 3); }
+    rastroGeo.attributes.position.needsUpdate = true;
+    rastro.visible = bola.ativa;
+    desenharRaquetes();
+
+    if (jogo.tela === 'menu') { camPos.set(Math.sin(agora / 6000) * 3.4, 1.6, Math.cos(agora / 6000) * 3.4); camAlvo.set(0, 0, 0); }
+    else if (jogo.camera === 'atras') { camPos.set(bola.p.x * 0.15, 0.95, METADE + 1.65); camAlvo.set(0, -0.05, -0.55); }
+    else { camPos.set(3.3, 1.45, 0); camAlvo.set(0, 0.05, 0); }
+    camera.position.lerp(camPos, jogo.tela === 'menu' ? 1 : Math.min(1, dt * 4));
+    camera.lookAt(camAlvo);
+
+    if (tMsg > 0 && tMsg < 900) { tMsg -= dt; if (tMsg <= 0) $('mensagem').classList.remove('on'); }
+    if (tGolpe > 0) { tGolpe -= dt; if (tGolpe <= 0) $('golpe').classList.remove('on'); }
+    renderer.render(cena, camera);
+    requestAnimationFrame(quadro);
+  }
+
+  // nomes do placar na visao de lado: o Lado 1 aparece a esquerda
+  atualizarMenu();
+  conectar();
+  requestAnimationFrame(quadro);
+  setInterval(() => { if (jogo.tela === 'menu') atualizarMenu(); }, 1000);
+})();
+</script>
+</body>
+</html>

@@ -107,6 +107,68 @@ def limitar(v, minimo=-1.0, maximo=1.0):
 vagas = {}  # numero do jogador -> websocket
 servidor_dsu = dsu.ServidorDSU()
 links_https = []  # preenchido na inicializacao
+monitores = set()  # paginas /teste abertas no PC
+
+
+async def avisar_monitores(dados):
+    if not monitores:
+        return
+    texto = json.dumps(dados)
+    for m in list(monitores):
+        try:
+            await m.send_str(texto)
+        except Exception:
+            monitores.discard(m)
+
+
+def resumo_jogadores():
+    return {"t": "status", "jogadores": [
+        {"j": n, "dsu": n <= 4, "emulador": n <= 4 and servidor_dsu.tem_emulador(n - 1)}
+        for n in sorted(vagas)]}
+
+
+async def monitor_handler(request):
+    """Pagina de teste no PC: recebe o movimento e os botoes de todos os celulares."""
+    ws = web.WebSocketResponse(heartbeat=5, compress=False)
+    await ws.prepare(request)
+    monitores.add(ws)
+    try:
+        await ws.send_json(resumo_jogadores())
+        async for msg in ws:
+            # o jogo pode pedir para um celular vibrar (ex.: quando a raquete acerta a bola)
+            if msg.type != WSMsgType.TEXT:
+                continue
+            try:
+                d = json.loads(msg.data)
+            except ValueError:
+                continue
+            if isinstance(d, dict) and d.get("t") == "vibrar":
+                alvo = vagas.get(d.get("j"))
+                if alvo is not None and not alvo.closed:
+                    try:
+                        ms = max(5, min(300, int(d.get("ms", 30))))
+                        await alvo.send_json({"t": "toque", "ms": ms})
+                    except Exception:
+                        pass
+    finally:
+        monitores.discard(ws)
+    return ws
+
+
+async def status_periodico():
+    while True:
+        await asyncio.sleep(1)
+        await avisar_monitores(resumo_jogadores())
+
+
+async def pagina_jogo(request):
+    return web.FileResponse(os.path.join(PASTA_STATIC, "pingpong.html"),
+                            headers={"Cache-Control": "no-cache"})
+
+
+async def pagina_teste(request):
+    return web.FileResponse(os.path.join(PASTA_STATIC, "teste.html"),
+                            headers={"Cache-Control": "no-cache"})
 
 
 def reservar_vaga(ws):
@@ -183,6 +245,7 @@ async def ws_handler(request):
                     except (KeyError, TypeError, ValueError, IndexError):
                         continue
                     servidor_dsu.enviar(estado)
+                    await avisar_monitores({"t": "m", "j": jogador, "a": a, "r": r, "ts": d.get("ts", 0)})
                 continue
             if tipo == "b":  # botao
                 nome = d.get("k")
@@ -195,6 +258,7 @@ async def ws_handler(request):
                     if estado is not None:
                         (estado.botoes.add if d.get("v") else estado.botoes.discard)(nome)
                         servidor_dsu.enviar(estado)
+                    await avisar_monitores({"t": "b", "j": jogador, "k": nome, "v": 1 if d.get("v") else 0})
             elif tipo == "s":  # analogico
                 x = limitar(d.get("x"))
                 y = limitar(d.get("y"))
@@ -216,6 +280,7 @@ async def ws_handler(request):
                 if estado is not None:
                     (estado.botoes.add if v > 0.5 else estado.botoes.discard)(nome)
                     servidor_dsu.enviar(estado)
+                await avisar_monitores({"t": "b", "j": jogador, "k": nome, "v": 1 if v > 0.5 else 0})
             elif tipo == "p":  # ping
                 await ws.send_json({"t": "p", "v": d.get("v")})
     finally:
@@ -294,6 +359,9 @@ async def iniciar():
     app = web.Application()
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
+    app.router.add_get("/teste", pagina_teste)
+    app.router.add_get("/jogo", pagina_jogo)
+    app.router.add_get("/monitor", monitor_handler)
     app.router.add_static("/static", PASTA_STATIC)
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
@@ -342,10 +410,12 @@ async def iniciar():
         print(f"    ! Servidor de movimento (DSU) nao iniciou: {erro_dsu}")
     else:
         print(f"    Emulador -> servidor DSU {dsu.HOST_DSU}:{dsu.PORTA_DSU} (Jogador N = slot N-1)")
+    print(f"  JOGO de tenis de mesa (abra no PC): http://localhost:{PORTA}/jogo")
+    print(f"  Testar o movimento no PC: http://localhost:{PORTA}/teste")
     print("-" * 60)
     print("  Cada celular conectado = 1 controle. Ctrl+C para sair.")
     print("=" * 60)
-    await asyncio.Event().wait()
+    await status_periodico()
 
 
 def main():

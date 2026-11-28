@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de Movimento</title>
+<style>
+  :root {
+    --fundo: #111214; --cartao: #1b1c1f; --borda: #3a3d43; --texto: #d8dade; --fraco: #8b8f97;
+    --verde: #3bb54a; --vermelho: #e2352f; --azul: #2f6fe2; --amarelo: #f2b705; --peca: #26282c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 16px 6px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: var(--fraco); font-size: 14px; }
+  #jogadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px;
+               padding: 14px 16px 30px; max-width: 1200px; margin: 0 auto; }
+  .vazio { grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: var(--fraco);
+           border: 1px dashed var(--borda); border-radius: 14px; }
+  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 14px; }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .topo h2 { margin: 0; font-size: 18px; }
+  .selo { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--borda); color: var(--fraco); }
+  .selo.ok { color: #fff; background: var(--verde); border-color: var(--verde); }
+  .selo.alerta { color: #000; background: var(--amarelo); border-color: var(--amarelo); }
+  .cena { height: 230px; perspective: 700px; display: flex; align-items: center; justify-content: center;
+          margin: 8px 0; border-radius: 10px;
+          background: radial-gradient(ellipse at 50% 70%, #23252a 0%, var(--fundo) 70%); overflow: hidden; }
+  .mundo { transform-style: preserve-3d; transform: rotateX(-28deg); }
+  .celular { width: 64px; height: 128px; position: relative; transform-style: preserve-3d; }
+  .celular .face { position: absolute; inset: 0; border-radius: 10px; }
+  .celular .tela { background: linear-gradient(#2a5d9f, #173a66); border: 3px solid #0b0c0e;
+                   transform: translateZ(4px); display: flex; flex-direction: column; align-items: center;
+                   justify-content: space-between; padding: 6px 0; font-size: 10px; color: #fff; }
+  .celular .tela b { font-size: 16px; }
+  .celular .verso { background: #34373d; transform: translateZ(-4px) rotateY(180deg); }
+  .seta { color: var(--amarelo); font-size: 12px; }
+  .valores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 13px; }
+  .valores div { display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+  .valores span { color: var(--fraco); }
+  .barra { height: 5px; background: var(--peca); border-radius: 3px; margin: 2px 0 6px; overflow: hidden; grid-column: 1 / -1; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); }
+  .botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .botoes span { min-width: 34px; text-align: center; padding: 4px 8px; border-radius: 8px; font-size: 13px;
+                 background: var(--peca); border: 1px solid var(--borda); color: var(--fraco); }
+  .botoes span.on { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .acoes { display: flex; gap: 8px; margin-top: 12px; }
+  button { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--peca);
+           color: var(--texto); font-size: 14px; cursor: pointer; }
+  .dica { font-size: 12px; color: var(--fraco); margin-top: 8px; line-height: 1.4; }
+  #conexao { font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏓 Teste de movimento</h1>
+  <p>Mexa o celular no <b>Modo Raquete</b> e veja ele se mexendo aqui. <span id="conexao">Conectando…</span></p>
+</header>
+<div id="jogadores"><div class="vazio">Nenhum celular conectado ainda.<br>Abra o controle no celular e entre no <b>⚙ Ajustes → 🏓 Modo Raquete</b>.</div></div>
+
+<template id="modelo">
+  <div class="cartao">
+    <div class="topo"><h2></h2><span class="selo hz">sem movimento</span><span class="selo emu">Dolphin: não conectado</span></div>
+    <div class="cena"><div class="mundo"><div class="celular">
+      <div class="face tela"><span class="seta">▲ TV</span><b></b><span>tela</span></div>
+      <div class="face verso"></div>
+    </div></div></div>
+    <div class="valores">
+      <div><span>Giro (pitch)</span><b class="pitch">0</b></div><div><span>Acel. cima</span><b class="up">0</b></div>
+      <div><span>Giro (yaw)</span><b class="yaw">0</b></div><div><span>Acel. frente</span><b class="fwd">0</b></div>
+      <div><span>Giro (roll)</span><b class="roll">0</b></div><div><span>Acel. esquerda</span><b class="left">0</b></div>
+      <div class="barra"><i></i></div>
+    </div>
+    <div class="botoes"></div>
+    <div class="acoes"><button class="centrar">◎ Centralizar</button></div>
+    <div class="dica">Aponte o celular para a tela (tela para cima) e clique em Centralizar.
+      Giro em °/s e aceleração em m/s², do jeito que o Dolphin recebe.</div>
+  </div>
+</template>
+
+<script>
+(() => {
+  // Botoes no formato do PC -> nome no Wii Remote (modo raquete)
+  const BOTOES = [['A', 'A'], ['RT', 'B'], ['X', '1'], ['Y', '2'], ['BACK', '−'], ['GUIDE', '⌂'], ['START', '+'],
+                  ['UP', '▲'], ['DOWN', '▼'], ['LEFT', '◀'], ['RIGHT', '▶'], ['RB', '◎']];
+  const cartoes = new Map();
+  const lista = document.getElementById('jogadores');
+  const G = 9.80665, RAD = Math.PI / 180;
+
+  // ---- quaternions (orientacao do celular) ----
+  const qMul = (a, b) => [
+    a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3],
+    a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
+    a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1],
+    a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]];
+  const qNorm = q => { const n = Math.hypot(...q) || 1; return q.map(v => v / n); };
+  function qMat(q) {   // corpo -> mundo
+    const [w, x, y, z] = q;
+    return [[1 - 2*(y*y + z*z), 2*(x*y - w*z), 2*(x*z + w*y)],
+            [2*(x*y + w*z), 1 - 2*(x*x + z*z), 2*(y*z - w*x)],
+            [2*(x*z - w*y), 2*(y*z + w*x), 1 - 2*(x*x + y*y)]];
+  }
+
+  function criar(j) {
+    const el = document.getElementById('modelo').content.firstElementChild.cloneNode(true);
+    el.querySelector('h2').textContent = `Jogador ${j}`;
+    el.querySelector('.tela b').textContent = j;
+    const caixa = el.querySelector('.botoes');
+    const spans = {};
+    for (const [k, rot] of BOTOES) { const s = document.createElement('span'); s.textContent = rot; caixa.appendChild(s); spans[k] = s; }
+    const c = { el, spans, q: [1, 0, 0, 0], ultimoTs: null, conta: 0, pendente: false,
+                celular: el.querySelector('.celular'), barra: el.querySelector('.barra i'),
+                v: {}, emulador: false };
+    for (const k of ['pitch', 'yaw', 'roll', 'up', 'fwd', 'left']) c.v[k] = el.querySelector('.' + k);
+    el.querySelector('.centrar').addEventListener('click', () => { c.q = [1, 0, 0, 0]; desenhar(c); });
+    cartoes.set(j, c);
+    const vazio = lista.querySelector('.vazio'); if (vazio) vazio.remove();
+    const depois = [...cartoes.keys()].sort((a, b) => a - b).find(n => n > j);
+    lista.insertBefore(el, depois ? cartoes.get(depois).el : null);
+    desenhar(c);
+    return c;
+  }
+
+  // Integra o giroscopio e corrige a inclinacao com a gravidade (filtro de Mahony simples)
+  function movimento(c, a, r, ts) {
+    const dt = c.ultimoTs == null ? 0 : Math.min(0.1, Math.max(0, (ts - c.ultimoTs) / 1000));
+    c.ultimoTs = ts;
+    let w = [r[1] * RAD, r[2] * RAD, r[0] * RAD];      // beta: eixo x, gamma: eixo y, alpha: eixo z
+    const na = Math.hypot(...a);
+    if (na > 0.5 * G && na < 1.5 * G) {
+      const m = qMat(c.q), cima = [m[2][0], m[2][1], m[2][2]];   // "cima" do mundo no corpo
+      const an = a.map(v => v / na);
+      const e = [an[1]*cima[2] - an[2]*cima[1], an[2]*cima[0] - an[0]*cima[2], an[0]*cima[1] - an[1]*cima[0]];
+      w = w.map((v, i) => v + 2.0 * e[i]);
+    }
+    if (dt > 0) c.q = qNorm(c.q.map((v, i) => v + 0.5 * dt * qMul(c.q, [0, ...w])[i]));
+    c.conta++;
+    // o que o Dolphin recebe (mesma conversao do servidor DSU)
+    c.dados = { pitch: r[1], yaw: -r[0], roll: r[2], up: a[2], fwd: a[1], left: -a[0], giro: Math.hypot(...r) };
+    if (!c.pendente) { c.pendente = true; requestAnimationFrame(() => { c.pendente = false; desenhar(c); }); }
+  }
+
+  function desenhar(c) {
+    // corpo do celular (x direita, y topo, z saindo da tela) -> mundo (X direita, Y frente/TV, Z cima) -> CSS
+    const R = qMat(c.q), C = [1, -1, 1];
+    const D = v => [v[0], -v[2], -v[1]];
+    const col = i => D([R[0][i] * C[i], R[1][i] * C[i], R[2][i] * C[i]]);
+    const [cx, cy, cz] = [col(0), col(1), col(2)];
+    c.celular.style.transform = `matrix3d(${cx[0]},${cx[1]},${cx[2]},0,${cy[0]},${cy[1]},${cy[2]},0,${cz[0]},${cz[1]},${cz[2]},0,0,0,0,1)`;
+    if (c.dados) {
+      for (const k of ['pitch', 'yaw', 'roll']) c.v[k].textContent = c.dados[k].toFixed(0);
+      for (const k of ['up', 'fwd', 'left']) c.v[k].textContent = c.dados[k].toFixed(1);
+      c.barra.style.width = Math.min(100, c.dados.giro / 6) + '%';
+    }
+  }
+
+  setInterval(() => {
+    for (const c of cartoes.values()) {
+      const hz = c.el.querySelector('.hz');
+      hz.textContent = c.conta ? `✓ ${c.conta} leituras/s` : 'sem movimento';
+      hz.className = 'selo hz' + (c.conta ? ' ok' : '');
+      c.conta = 0;
+    }
+  }, 1000);
+
+  function status(jogadores) {
+    const ativos = new Set(jogadores.map(p => p.j));
+    for (const [j, c] of cartoes) if (!ativos.has(j)) { c.el.remove(); cartoes.delete(j); }
+    for (const p of jogadores) {
+      const c = cartoes.get(p.j) || criar(p.j);
+      const emu = c.el.querySelector('.emu');
+      emu.textContent = !p.dsu ? 'só 4 jogadores têm movimento' : p.emulador ? 'Dolphin/emulador: recebendo ✓' : 'Dolphin: não conectado';
+      emu.className = 'selo emu' + (p.emulador ? ' ok' : !p.dsu ? ' alerta' : '');
+    }
+    if (!cartoes.size && !lista.querySelector('.vazio')) {
+      lista.innerHTML = '<div class="vazio">Nenhum celular conectado ainda.<br>Abra o controle no celular e entre no <b>⚙ Ajustes → 🏓 Modo Raquete</b>.</div>';
+    }
+  }
+
+  function conectar() {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/monitor`);
+    const info = document.getElementById('conexao');
+    ws.onopen = () => { info.textContent = '· conectado ao servidor'; };
+    ws.onclose = () => { info.textContent = '· reconectando…'; setTimeout(conectar, 1000); };
+    ws.onmessage = e => {
+      const d = JSON.parse(e.data);
+      if (d.t === 'status') status(d.jogadores);
+      else if (d.t === 'm') movimento(cartoes.get(d.j) || criar(d.j), d.a, d.r, d.ts);
+      else if (d.t === 'b') { const c = cartoes.get(d.j) || criar(d.j); if (c.spans[d.k]) c.spans[d.k].classList.toggle('on', !!d.v); }
+    };
+  }
+  conectar();
+})();
+</script>
+</body>
+</html>
