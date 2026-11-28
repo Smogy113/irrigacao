@@ -103,6 +103,12 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
 - **Ajuda na mira:** Nenhuma (física pura, difícil), Média ou Alta (corrige a mira, a altura e anda um pouco até a bola).
 - Bater na bola antes de ela quicar do seu lado é ponto do adversário (se ela ia para fora, o ponto é seu).
 - **2 jogadores = tela dividida:** cada um vê o jogo por cima do próprio ombro.
+- **📐 Calibrar movimento** (recomendado): no menu do jogo, aperte **2** no celular e coloque a raquete
+  em 5 posições (pronto, direita, esquerda, alto, baixo), apertando **A** em cada uma. O jogo grava como
+  o seu celular fica girado em cada posição e, durante o jogo, coloca a raquete na mistura dessas posições.
+  Tem um teste ao vivo no final (como testar a zona morta de um analógico). Fica salvo para cada jogador.
+  > O celular mede **rotação**, não posição: a calibração aprende o *seu jeito de mover o braço*
+  > e estima onde a raquete está a partir disso. Mover o braço sem girar o celular não é detectado.
 
 🤖 **Automático** (mais fácil):
 - A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.

@@ -49,7 +49,19 @@
 
   #menu { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 5;
           background: radial-gradient(ellipse at center, #0c0d10aa, #0c0d10f2); padding: 16px; }
-  #menu.oculto { display: none; }
+  #menu.oculto, #calib.oculto { display: none; }
+  #calib { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 6;
+           background: #0c0d10f0; padding: 16px; }
+  #calib .caixa { width: min(900px, 100%); }
+  #calib h2 { margin: 0 0 6px; }
+  #calibPasso { font-size: 20px; margin: 6px 0 4px; min-height: 52px; }
+  #calibPasso b { color: var(--amarelo); }
+  #calibMapa { width: 100%; height: auto; background: #101216; border-radius: 12px; border: 1px solid var(--borda); display: block; }
+  #calibInfo { margin-top: 8px; color: var(--fraco); font-size: 14px; min-height: 20px; }
+  .etapas { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .etapas span { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--borda); font-size: 13px; color: var(--fraco); }
+  .etapas span.feito { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .etapas span.atual { border-color: var(--amarelo); color: var(--amarelo); }
   .caixa { background: #16181c; border: 1px solid var(--borda); border-radius: 18px; padding: 22px 24px;
            width: min(760px, 100%); max-height: 100%; overflow: auto; }
   .caixa h1 { margin: 0 0 4px; font-size: 30px; }
@@ -110,6 +122,18 @@
       <button id="trocar">⇄ Trocar lados</button><button id="limpar">Esvaziar</button></div>
     <div class="celulares" id="listaCel">Nenhum celular conectado.</div>
     <div class="como" id="comoJogar"></div>
+  </div>
+</div>
+
+<div id="calib" class="camada oculto">
+  <div class="caixa">
+    <h2 id="calibTitulo">📐 Calibrar movimento</h2>
+    <div class="etapas" id="calibEtapas"></div>
+    <div id="calibPasso"></div>
+    <canvas id="calibMapa" width="900" height="380"></canvas>
+    <div id="calibInfo"></div>
+    <div class="linha"><button class="grande" id="calibOk">Capturar (A no celular)</button>
+      <button id="calibRefazer">↺ Refazer (botão 1)</button><button id="calibApagar">Apagar calibração</button><button id="calibSair">Sair (−)</button></div>
   </div>
 </div>
 
@@ -277,7 +301,11 @@
   }
   const celulares = new Map();
   function cel(j) {
-    if (!celulares.has(j)) celulares.set(j, { j, q: [1, 0, 0, 0], q0: [1, 0, 0, 0], C: null, w: [0, 0, 0], ultimoTs: null, swing: null, golpes: [], ativo: 0, stick: [0, 0] });
+    if (!celulares.has(j)) {
+      let calib = null;
+      try { calib = JSON.parse(localStorage.getItem('pingpong-calib-' + j) || 'null'); } catch (_) {}
+      celulares.set(j, { j, q: [1, 0, 0, 0], q0: [1, 0, 0, 0], C: null, w: [0, 0, 0], ultimoTs: null, swing: null, golpes: [], ativo: 0, stick: [0, 0], calib });
+    }
     return celulares.get(j);
   }
   const temMovimento = c => c && performance.now() - c.ativo < 1500;
@@ -326,6 +354,141 @@
     const CR = mul3(c.C, qMat(c.q0));
     return [[s * CR[0][0], s * CR[0][1], s * CR[0][2]], CR[2].slice(), [-s * CR[1][0], -s * CR[1][1], -s * CR[1][2]]];
   }
+
+  // ======================= Calibracao de movimento =======================
+  // Grava como o celular fica girado em 5 posicoes da raquete. Depois, a rotacao atual e comparada
+  // com essas 5 e a mao vai para a mistura das posicoes (mais peso para a mais parecida).
+  // Posicoes da mao em relacao ao ombro: [direita, cima, frente] em metros.
+  const POSES = [
+    { nome: 'Pronto',   p: [0.45, -0.2, 0.3],   txt: 'Segure como raquete na posição de <b>PRONTO</b>: à frente, um pouco à direita, na altura da cintura (tela virada para a TV).' },
+    { nome: 'Direita',  p: [0.75, -0.15, 0.05], txt: 'Leve a raquete para a <b>DIREITA</b>, braço esticado (forehand longe).' },
+    { nome: 'Esquerda', p: [-0.45, -0.15, 0.3], txt: 'Leve a raquete para a <b>ESQUERDA</b> do corpo (backhand).' },
+    { nome: 'Alto',     p: [0.35, 0.35, 0.3],   txt: 'Levante a raquete para o <b>ALTO</b>, acima do ombro.' },
+    { nome: 'Baixo',    p: [0.4, -0.55, 0.25],  txt: 'Abaixe a raquete o máximo confortável (<b>BAIXO</b>, bola rasteira).' },
+  ];
+  const qConj = q => [q[0], -q[1], -q[2], -q[3]];
+  const qRel = c => qNorm(qMul(qConj(c.q0), c.q));                        // rotacao desde a pose "pronto"
+  const anguloQ = (a, b) => 2 * Math.acos(clamp(Math.abs(a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3]), 0, 1));
+  function maoCalibrada(c) {
+    const q = qRel(c), P = c.calib.P;
+    let soma = 0; const o = [0, 0, 0];
+    c.calib.Q.forEach((qk, k) => {
+      const ang = anguloQ(q, qk);
+      const w = 1 / (ang * ang * ang + 0.00001);           // poses distantes pesam bem menos
+      soma += w; for (let i = 0; i < 3; i++) o[i] += w * P[k][i];
+    });
+    return o.map(v => v / soma);
+  }
+  // Para onde o celular "aponta" (topo + tela), em graus: direita/esquerda e cima/baixo
+  function apontamento(c, q) {
+    const R = qMat(q || c.q), v = mul3v(c.C, [R[0][1] + R[0][2], R[1][1] + R[1][2], R[2][1] + R[2][2]]);
+    return [Math.atan2(v.x, v.y) / RAD, Math.atan2(v.z, Math.hypot(v.x, v.y)) / RAD];
+  }
+  const calib = { j: null, passo: 0, Q: [], angulos: [], testando: false };
+  function iniciarCalib(j) {
+    if (jogo.tela !== 'menu') return;
+    Object.assign(calib, { j, passo: 0, Q: [], angulos: [], graus: [], testando: false });
+    jogo.tela = 'calib';
+    $('calib').classList.remove('oculto'); $('menu').classList.add('oculto');
+    $('calibTitulo').textContent = `📐 Calibrar movimento: Jogador ${j}`;
+    atualizarCalib();
+  }
+  function capturarCalib() {
+    const c = cel(calib.j);
+    if (!temMovimento(c)) { $('calibInfo').textContent = '⚠ Sem dados do giroscópio: o celular está no Modo Raquete?'; return; }
+    if (calib.testando) { salvarCalib(); return; }
+    if (calib.passo === 0) { centralizar(c); calib.Q = [[1, 0, 0, 0]]; calib.angulos = [[0, 0]]; calib.graus = []; }
+    else {
+      const q = qRel(c);
+      if (anguloQ(q, [1, 0, 0, 0]) < 12 * RAD) { $('calibInfo').textContent = '⚠ Quase igual à posição "pronto": mova mais a raquete e aperte A de novo.'; return; }
+      calib.Q.push(q);
+      const a = apontamento(c), a0 = apontamento(c, c.q0);
+      calib.angulos.push([a[0] - a0[0], a[1] - a0[1]]);
+      calib.graus = (calib.graus || []).concat(Math.round(anguloQ(q, [1, 0, 0, 0]) / RAD));
+    }
+    calib.passo++;
+    vibrarCelular(calib.j, 40);
+    if (calib.passo >= POSES.length) {
+      calib.testando = true;
+      cel(calib.j).calib = { Q: calib.Q, P: POSES.map(p => p.p) };     // ja vale para o teste ao vivo
+    }
+    atualizarCalib();
+  }
+  function salvarCalib() {
+    const c = cel(calib.j);
+    c.calib = { Q: calib.Q, P: POSES.map(p => p.p) };
+    try { localStorage.setItem('pingpong-calib-' + calib.j, JSON.stringify(c.calib)); } catch (_) {}
+    sairCalib();
+  }
+  function sairCalib() {
+    const c = celulares.get(calib.j);
+    if (c && !calib.testando && calib.passo < POSES.length) {
+      // cancelou no meio: volta a calibracao salva (se houver)
+      try { c.calib = JSON.parse(localStorage.getItem('pingpong-calib-' + calib.j) || 'null'); } catch (_) {}
+    }
+    $('calib').classList.add('oculto');
+    voltarMenu();
+  }
+  function atualizarCalib() {
+    $('calibEtapas').innerHTML = POSES.map((p, k) => `<span class="${k < calib.passo ? 'feito' : k === calib.passo ? 'atual' : ''}">${k + 1}. ${p.nome}</span>`).join('')
+      + `<span class="${calib.testando ? 'atual' : ''}">✓ Teste</span>`;
+    $('calibPasso').innerHTML = calib.testando
+      ? 'Pronto! <b>Mova o celular</b> e veja o ponto seguir sua raquete. Aperte <b>A</b> para salvar ou <b>1</b> para refazer.'
+      : `${calib.passo + 1}/5 · ${POSES[calib.passo].txt} Depois aperte <b>A</b>.`;
+    $('calibOk').textContent = calib.testando ? 'Salvar (A no celular)' : 'Capturar (A no celular)';
+    $('calibInfo').textContent = calib.graus && calib.graus.length
+      ? 'Quanto você girou o celular a partir do "pronto": ' + calib.graus.map((g, k) => `${POSES[k + 1].nome} ${g}°`).join(' · ')
+      : '';
+  }
+  function desenharCalib() {
+    const cv = $('calibMapa'), g = cv.getContext('2d'), W = cv.width, H = cv.height, c = celulares.get(calib.j);
+    g.clearRect(0, 0, W, H);
+    g.font = '15px system-ui'; g.textAlign = 'center';
+    // ---- esquerda: para onde o celular aponta (como o teste de um analogico) ----
+    const cx = W * 0.25, cy = H / 2 + 8, R = H * 0.4, esc = R / 90;
+    g.strokeStyle = '#ffffff22'; g.lineWidth = 1;
+    for (const r of [30, 60, 90]) { g.beginPath(); g.arc(cx, cy, r * esc, 0, 7); g.stroke(); }
+    g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
+    g.fillStyle = '#9aa0a8'; g.fillText('Para onde o celular aponta (graus)', cx, 22);
+    g.fillText('esq.', cx - R - 18, cy + 5); g.fillText('dir.', cx + R + 18, cy + 5); g.fillText('alto', cx, cy - R - 6); g.fillText('baixo', cx, cy + R + 16);
+    calib.angulos.forEach((a, k) => {
+      const x = cx + clamp(a[0], -90, 90) * esc, y = cy - clamp(a[1], -90, 90) * esc;
+      g.fillStyle = '#3bb54a'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill();
+      g.fillStyle = '#eef0f3'; g.fillText(POSES[k].nome, x, y - 12);
+    });
+    if (c && c.C && temMovimento(c)) {
+      const a = apontamento(c), a0 = calib.passo > 0 ? apontamento(c, c.q0) : [a[0], a[1]];
+      const x = cx + clamp(a[0] - a0[0], -90, 90) * esc, y = cy - clamp(a[1] - a0[1], -90, 90) * esc;
+      g.fillStyle = '#f2b705'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill();
+    }
+    // ---- direita: onde a raquete fica, vista de tras do jogador ----
+    const bx = W * 0.72, by = H * 0.5, m = 230;          // pixels por metro, ombro em (bx, by)
+    g.fillStyle = '#9aa0a8'; g.fillText('Onde a raquete fica (você visto de trás)', bx, 22);
+    g.fillStyle = '#2b2f3a'; g.fillRect(bx - 0.75 * m, by + OMBRO_Y * m, 1.5 * m, 6);       // altura do tampo da mesa
+    g.fillStyle = '#5b6070'; g.fillText('mesa', bx - 0.75 * m + 22, by + OMBRO_Y * m - 6);
+    g.fillStyle = '#3a3f4b';
+    g.beginPath(); g.arc(bx - OMBRO_LADO * m, by - 0.2 * m, 0.11 * m, 0, 7); g.fill();          // cabeca
+    g.fillRect(bx - OMBRO_LADO * m - 0.15 * m, by - 0.06 * m, 0.3 * m, 0.7 * m);              // corpo
+    POSES.forEach((p, k) => {
+      const x = bx + p.p[0] * m, y = by - p.p[1] * m, feito = k < calib.passo, atual = k === calib.passo && !calib.testando;
+      g.strokeStyle = atual ? '#f2b705' : feito ? '#3bb54a' : '#ffffff33'; g.lineWidth = atual ? 3 : 2;
+      g.beginPath(); g.arc(x, y, 16, 0, 7); g.stroke();
+      g.fillStyle = atual ? '#f2b705' : '#9aa0a8'; g.fillText(p.nome, x, y + 34);
+    });
+    if (c && c.calib && calib.testando && temMovimento(c)) {
+      const o = maoCalibrada(c), x = bx + o[0] * m, y = by - o[1] * m;
+      g.strokeStyle = '#ffffff55'; g.lineWidth = 6; g.beginPath(); g.moveTo(bx, by); g.lineTo(x, y); g.stroke();
+      g.fillStyle = '#ff5a4e'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
+    }
+  }
+  $('calibOk').addEventListener('click', capturarCalib);
+  $('calibRefazer').addEventListener('click', () => iniciarCalibDeNovo());
+  $('calibSair').addEventListener('click', sairCalib);
+  $('calibApagar').addEventListener('click', () => {
+    try { localStorage.removeItem('pingpong-calib-' + calib.j); } catch (_) {}
+    cel(calib.j).calib = null; calib.testando = false; sairCalib();
+  });
+  function iniciarCalibDeNovo() { const j = calib.j; jogo.tela = 'menu'; iniciarCalib(j); }
 
   // ======================= Estado do jogo =======================
   function novoJogador(lado, cor) {
@@ -638,7 +801,11 @@
         // mao a direita e a frente do ombro (posicao de forehand): o giro do braco empurra a face para frente
         const dirN = V3(s * 0.8, -0.42, -s * 0.5).normalize();
         const dir = mul3v(D, [dirN.x, dirN.y, dirN.z]);
-        jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
+        if (c.calib) {
+          // calibrado: mistura as posicoes gravadas conforme a rotacao atual se parece com cada uma
+          const o = maoCalibrada(c);
+          jog.mao.copy(jog.ombro).add(V3(s * o[0], o[1], -s * o[2]));
+        } else jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
         const cima = mul3v(D, [0, 1, 0]);
         jog.lamina.copy(jog.mao).addScaledVector(cima, LAMINA);
         // ajuda na altura: o braco desce/sobe um pouco em direcao a altura em que a bola vai chegar
@@ -735,7 +902,8 @@
     total: `<b>Controle total:</b> segure o celular como raquete (tela virada para a TV) e aperte <b>◎</b> (ou <b>A</b>) para centralizar.<br>
       • <b>Ande</b> com o analógico da tela do celular · a raquete na tela copia o celular: <b>incline, gire e mova</b> para alcançar a bola<br>
       • A bola só volta se <b>encostar na raquete</b>: quanto mais rápido o movimento, mais forte a bola · escovar para cima dá efeito<br>
-      • Bater antes de quicar do seu lado é ponto do adversário · <b>Saque:</b> bata na bola que está na sua frente · <b>+</b> pausa`,
+      • Bater antes de quicar do seu lado é ponto do adversário · <b>Saque:</b> bata na bola que está na sua frente · <b>+</b> pausa<br>
+      • <b>📐 Calibrar:</b> no menu, aperte <b>2</b> no celular e mostre 5 posições da raquete: o jogo aprende o seu jeito de mover`,
     auto: `<b>Automático:</b> segure o celular como raquete e aperte <b>◎</b> (ou <b>A</b>) para centralizar. A raquete vai sozinha até a bola: você só <b>balança</b>.<br>
       • <b>Na hora certa</b> = bola reta · <b>adiantado</b> = esquerda · <b>atrasado</b> = direita · <b>gire</b> para mirar · <b>forte</b> = rápida<br>
       • <b>Saque:</b> balance quando a bola estiver na sua mão · <b>+</b> pausa`,
@@ -747,8 +915,10 @@
       jog.nome = jog.tipo === 'vazio' ? `Lado ${i + 1}` : nomeJogador(jog).replace(/ \(.*\)/, '');
       vaga.classList.toggle('ok', jog.tipo !== 'vazio');
       vaga.querySelector('.quem').innerHTML = jog.tipo === 'vazio' ? 'Aperte <b>A</b> no celular' : nomeJogador(jog);
+      const calibrado = jog.tipo === 'celular' && cel(jog.j).calib;
       vaga.querySelector('.obs').innerHTML = jog.tipo === 'vazio' ? 'ou Enter no teclado'
-        : jog.tipo === 'cpu' ? 'Um amigo aperta <b>A</b> para entrar' : 'Pronto ✓';
+        : jog.tipo === 'cpu' ? 'Um amigo aperta <b>A</b> para entrar'
+        : jog.tipo === 'celular' ? `Pronto ✓ · ${calibrado ? '📐 calibrado' : 'sem calibração'} · aperte <b>2</b> para calibrar` : 'Pronto ✓';
     }
     const doisHumanos = jogadores.every(j => j.tipo === 'celular' || j.tipo === 'teclado');
     $('linhaNivel').style.display = jogadores.some(j => j.tipo === 'cpu') ? '' : 'none';
@@ -819,7 +989,15 @@
   function botaoCelular(j, k, v) {
     if (!v) return;
     const i = ladoDoCelular(j);
+    if (jogo.tela === 'calib') {
+      if (j !== calib.j) return;
+      if (k === 'A') capturarCalib();
+      else if (k === 'X') iniciarCalibDeNovo();
+      else if (k === 'BACK') sairCalib();
+      return;
+    }
     if (jogo.tela === 'menu') {
+      if (k === 'Y' && i >= 0) { iniciarCalib(j); return; }
       if (k === 'A') { if (i < 0) entrar('celular', j); else comecar(); }
       else if (k === 'START' && i >= 0) comecar();
       else if (k === 'LEFT' || k === 'RIGHT') { CONF.nivel = clamp(CONF.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); salvarConf(); atualizarMenu(); }
@@ -869,6 +1047,7 @@
           if (jogo.tela === 'jogo') { pausar(true); mostrarMensagem('📵 Celular desconectou', `Jogador ${jog.j} saiu · − volta ao menu`, 999); }
           if (jogo.tela === 'menu') { jog.tipo = jog.lado === 0 ? 'vazio' : 'cpu'; jog.j = null; }
         }
+        if (jogo.tela === 'calib' && !ativos.has(calib.j)) sairCalib();
         if (jogo.tela === 'menu') atualizarMenu();
       }
     };
@@ -887,7 +1066,8 @@
   }
   function renderizar(agora, dt) {
     const W = innerWidth, H = innerHeight;
-    const dividida = jogo.tela !== 'menu' && jogo.camera === 'dividida';
+    const emMenu = jogo.tela === 'menu' || jogo.tela === 'calib';
+    const dividida = !emMenu && jogo.camera === 'dividida';
     document.body.classList.toggle('dividida', dividida);
     renderer.setScissorTest(dividida);
     const vistas = dividida ? [0, 1] : [0];
@@ -895,7 +1075,7 @@
       const cam = cameras[v];
       const x = dividida ? v * W / 2 : 0, w = dividida ? W / 2 : W;
       cam.aspect = w / H; cam.fov = dividida ? 60 : 52; cam.updateProjectionMatrix();
-      if (jogo.tela === 'menu') {
+      if (emMenu) {
         cam.position.set(Math.sin(agora / 6000) * 3.4, 1.6, Math.cos(agora / 6000) * 3.4); cam.lookAt(0, 0, 0);
       } else if (jogo.camera === 'lado') {
         cam.position.lerp(V3(3.3, 1.45, 0), Math.min(1, dt * 4)); cam.lookAt(0, 0.05, 0);
@@ -904,7 +1084,7 @@
       }
       // na propria visao: o proprio corpo some e a propria raquete fica transparente
       for (const jog of jogadores) {
-        const meu = jogo.tela !== 'menu' && jogo.camera !== 'lado' && jog.lado === v;
+        const meu = !emMenu && jogo.camera !== 'lado' && jog.lado === v;
         jog.avatar.mats.forEach(m => { m.opacity = meu ? 0 : 1; });
         jog.avatar.corpo.visible = jog.tipo !== 'vazio' && !meu;
         jog.raquete.userData.transparencia(meu ? 0.55 : 1);
@@ -964,6 +1144,7 @@
     rastro.visible = bola.ativa;
     desenharJogadores();
     renderizar(agora, dt);
+    if (jogo.tela === 'calib') desenharCalib();
 
     if (tMsg > 0 && tMsg < 900) { tMsg -= dt; if (tMsg <= 0) $('mensagem').classList.remove('on'); }
     for (const i of [0, 1]) if (tGolpe[i] > 0) { tGolpe[i] -= dt; if (tGolpe[i] <= 0) $('golpe' + i).classList.remove('on'); }

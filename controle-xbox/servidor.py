@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "1.9 (controle total + tela dividida)"
+VERSAO = "2.0 (calibracao de movimento)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
