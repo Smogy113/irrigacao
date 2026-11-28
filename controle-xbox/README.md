@@ -82,6 +82,54 @@ que o terminal mostrar.
 - Luz do jogador e latência (ms) aparecem no topo.
 - Reconecta sozinho se o Wi-Fi cair; ao sair, o controle é solto (nada fica "preso").
 
+## 🏓 Modo Raquete: jogar com movimento como no Wii / Switch
+
+O celular vira um **Wii Remote com sensor de movimento** (acelerômetro + giroscópio).
+Funciona no emulador **Dolphin**: tênis de mesa, tênis, boliche, golfe e esgrima, por exemplo.
+Também funciona em outros emuladores que aceitam movimento "DSU / CemuHook"
+(Cemu, emuladores de Switch).
+
+### 1. Abrir o modo no celular
+O navegador só libera o giroscópio em **conexão segura**, então:
+- **Pelo Wi-Fi:** abra o endereço **https://…:8443** que aparece no terminal do PC.
+  Vai aparecer "Sua conexão não é particular": é o certificado do seu próprio PC.
+  Toque em **Avançado → Continuar**. Isso só é preciso uma vez por celular.
+- **Pelo cabo USB:** `http://localhost:8000` funciona direto.
+
+Depois toque em **⚙ Ajustes → 🏓 Modo Raquete**. No iPhone, permita "Movimento e orientação".
+Toque em **⚖ Calibrar** com o celular deitado na mesa, tela para cima e parado.
+
+> O endereço https guarda ajustes e layout separados do http. Se você personalizou
+> os botões no http, faça de novo no https.
+
+**Como segurar:** como um Wii Remote, com a tela para cima e o **topo do celular apontando para a TV**.
+Os botões A, B, 1, 2, −, ⌂, + e o direcional são os do Wii Remote.
+**◎ Recentrar mira** centraliza o ponteiro na tela.
+
+### 2. Configurar o Dolphin (uma vez só)
+1. **Ligar o servidor de movimento:** *Controles* → **Fontes de Entrada Alternativas**
+   (*Alternate Input Sources*) → marque **Ativar** → **Adicionar**:
+   - Descrição: **`Celular`** (exatamente assim, é o nome que os perfis usam)
+   - IP: **`127.0.0.1`** e Porta: **`26760`**
+2. **Instalar os perfis prontos:** no Dolphin, *Arquivo → Abrir Pasta do Usuário*
+   (*File → Open User Folder*). Copie os arquivos da pasta **`dolphin/`** deste projeto para
+   **`Config\Profiles\Wiimote\`**. Crie as pastas `Profiles` e `Wiimote` se não existirem.
+3. *Controles* → **Wii Remote 1** = **Wii Remote Emulado** → **Configurar** →
+   em **Perfil** escolha **`Celular-Jogador1`** → **Carregar**.
+   Na aba de extensões, confira que **"Conectar MotionPlus"** (*Attach MotionPlus*) está marcado:
+   os jogos de tênis de mesa precisam dele.
+4. Amigos: Wii Remote 2 → `Celular-Jogador2`, e assim por diante.
+   O número é o "Jogador N" que aparece no topo do celular.
+
+**Se o perfil não carregar:** escolha o dispositivo **DSUClient/0/Celular** na lista
+"Dispositivo", clique em **Padrão** na aba **Entrada de Movimento** (*Motion Input*), que já
+liga o acelerômetro e o giroscópio, e mapeie os botões tocando neles no celular.
+
+### Emuladores de Switch / Wii U
+Ative **⚙ Ajustes → Giroscópio também no modo controle**. No emulador, use o controle
+Xbox normalmente e ative o movimento **"CemuHook / DSU"** com servidor `127.0.0.1`,
+porta `26760` e slot igual ao Jogador − 1.
+
 ## Diminuindo o atraso ao máximo
 
 O programa já faz por conta própria:
@@ -114,6 +162,9 @@ O número em **ms** no topo do controle é o tempo de ida e volta: abaixo de 20m
 | Celular não abre a página | Mesmo Wi-Fi? Liberou o Python no Firewall? Redes de visitante/"isolamento de clientes" bloqueiam. |
 | Aparece "(teste)" no celular | O `vgamepad`/ViGEmBus não foi instalado. Rode `pip install vgamepad` e reinicie o PC. |
 | Jogo não reconhece o 5º jogador | XInput só aceita **4 controles**. |
+| Modo raquete pede "endereço seguro" | Abra o https://…:8443 do terminal (ou use o cabo USB). |
+| Dolphin não mostra o "DSUClient" | Confira Fontes de Entrada Alternativas: Ativar, 127.0.0.1, porta 26760. Deixe o celular no modo raquete. |
+| Movimento invertido ou "puxando" para um lado | Toque em ⚖ Calibrar com o celular deitado e parado. |
 | Atraso | Use Wi-Fi 5 GHz e deixe o PC no cabo, se possível. |
 
 Para mudar a porta: `set PORTA=9000` antes de rodar `python servidor.py`.

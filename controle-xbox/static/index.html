@@ -151,6 +151,40 @@
   #editorItem select, #editorItem input[type=range] { width: 100%; margin-top: 4px; font-size: 15px; }
   #editorItem select { padding: 6px; border-radius: 8px; background: var(--peca); color: var(--texto); border: 1px solid var(--peca-borda); }
   #editorItem .lin { display: flex; gap: 6px; justify-content: space-between; align-items: center; }
+  /* Modo raquete (Wii Remote) - celular em pe */
+  #raquete { display: none; position: fixed; inset: 0; z-index: 5; flex-direction: column;
+             align-items: center; justify-content: space-evenly; text-align: center;
+             padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 8px); }
+  body.raquete #raquete { display: flex; }
+  body.raquete #pad, body.raquete #girar { display: none !important; }
+  #raquete .btn { position: relative; }
+  .rq-status { font-size: 14px; opacity: .85; }
+  .rq-dica { font-size: 13px; opacity: .65; max-width: 320px; }
+  .rq-dpad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 4px;
+             width: min(44vw, 24vh); aspect-ratio: 1; }
+  .rq-dpad .btn { width: 100%; height: 100%; border-radius: 10px; font-size: 3.2vh; }
+  .rq-dpad [data-f="UP"] { grid-area: 1 / 2; } .rq-dpad [data-f="DOWN"] { grid-area: 3 / 2; }
+  .rq-dpad [data-f="LEFT"] { grid-area: 2 / 1; } .rq-dpad [data-f="RIGHT"] { grid-area: 2 / 3; }
+  .rqA { width: min(30vw, 15vh); height: min(30vw, 15vh); border-radius: 50%; font-size: 7vh; }
+  .rqB { width: min(84vw, 46vh); height: 11vh; border-radius: 3vh; font-size: 4.6vh; gap: 8px; }
+  .rqB small { font-size: 2vh; font-weight: 400; opacity: .7; }
+  .rq-linha { display: flex; gap: 5vw; justify-content: center; }
+  .rqm { width: 19vw; height: 6.5vh; border-radius: 4vh; font-size: 3vh; }
+  .rqc { width: auto; padding: 0 5vw; height: 6vh; border-radius: 3vh; font-size: 2.2vh; }
+  .rqn { width: min(17vw, 9vh); height: min(17vw, 9vh); border-radius: 50%; font-size: 4vh; }
+  #raquete .rqn, #raquete .rqm { color: var(--texto); border-color: var(--peca-borda); }
+  .rq-sensor { font-size: 12px; opacity: .75; display: flex; align-items: center; gap: 8px; }
+  .rq-sensor span { min-width: 120px; }
+  .rq-sensor i { display: block; height: 6px; width: 0; max-width: 120px; background: var(--verde); border-radius: 3px; }
+  button.ui { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--peca-borda);
+              background: var(--peca); color: var(--texto); font-size: 14px; }
+  #avisoHttps { display: none; position: fixed; inset: 0; background: #000c; z-index: 10;
+                align-items: center; justify-content: center; }
+  #avisoHttps.aberto { display: flex; }
+  #avisoHttps .caixa { background: #1b1c1f; border: 1px solid var(--peca-borda); border-radius: 16px;
+                       padding: 16px 20px; width: min(92vw, 460px); max-height: 92vh; overflow: auto; font-size: 15px; }
+  #avisoHttps a { color: #6fb8ff; word-break: break-all; font-size: 17px; }
+  #avisoHttps ol { padding-left: 20px; }
   #ios-haptic { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; overflow: hidden; }
 </style>
 </head>
@@ -205,9 +239,44 @@
     <div class="linha"><span>Zona morta dos analógicos</span>
       <div class="opcoes" data-cfg="zona">
         <button data-v="0.03">Mínima</button><button data-v="0.08">Normal</button><button data-v="0.15">Grande</button></div></div>
+    <div class="linha"><span>Movimento (giroscópio)</span>
+      <div class="opcoes"><button id="abrirRaquete">🏓 Modo Raquete (Wii Remote)</button></div>
+      <small>Tênis de mesa, tênis, boliche… no Dolphin. Segure o celular como um Wii Remote.</small></div>
+    <div class="linha"><span>Giroscópio também no modo controle</span>
+      <div class="opcoes" data-cfg="mov">
+        <button data-v="0">Desligado</button><button data-v="1">Ligado</button></div>
+      <small>Para emuladores que leem movimento junto com o controle (ex.: Switch, Wii U).</small></div>
     <div class="linha"><span>Botões</span>
       <div class="opcoes"><button id="abrirEditor">✎ Mover, redimensionar e remapear botões</button></div></div>
     <button class="fechar" id="fecharAjustes">Voltar a jogar</button>
+  </div>
+</div>
+<div id="raquete">
+  <div class="rq-status" id="rqStatus"></div>
+  <div class="rq-dica">Segure como um <b>Wii Remote</b>: tela para cima e o topo do celular apontando para a TV.</div>
+  <div class="rq-dpad">
+    <div class="btn" data-f="UP">▲</div><div class="btn" data-f="LEFT">◀</div>
+    <div class="btn" data-f="RIGHT">▶</div><div class="btn" data-f="DOWN">▼</div>
+  </div>
+  <div class="btn rqA" data-f="A">A</div>
+  <div class="rq-linha"><div class="btn rqm" data-f="BACK">−</div><div class="btn rqm" data-f="GUIDE">⌂</div><div class="btn rqm" data-f="START">+</div></div>
+  <div class="rq-linha"><div class="btn rqn" data-f="X">1</div><div class="btn rqn" data-f="Y">2</div></div>
+  <div class="btn rqB" data-f="RT">B <small>gatilho</small></div>
+  <div class="btn rqc" data-f="RB">◎ Recentrar mira</div>
+  <div class="rq-sensor"><span id="rqHz">aguardando sensores…</span><i id="rqBarra"></i></div>
+  <div class="rq-linha"><button class="ui" id="rqCalibrar">⚖ Calibrar</button><button class="ui" id="rqTela">⛶</button><button class="ui" id="rqSair">✕ Voltar ao controle</button></div>
+</div>
+<div id="avisoHttps">
+  <div class="caixa">
+    <h3 style="margin-top:0">🔒 Precisa do endereço seguro</h3>
+    <p>O navegador só libera o giroscópio em conexão segura (HTTPS). Abra no celular:</p>
+    <div id="linksHttps"></div>
+    <ol>
+      <li>Vai aparecer “Sua conexão não é particular”: é normal (o certificado é do seu próprio PC).</li>
+      <li>Toque em <b>Avançado</b> → <b>Continuar para o site</b>.</li>
+    </ol>
+    <p style="opacity:.7">Pelo cabo USB (<b>http://localhost:8000</b>) funciona direto, sem isso.</p>
+    <button class="ui" id="fecharAviso" style="width:100%">Fechar</button>
   </div>
 </div>
 <div id="barraEdicao">
@@ -292,6 +361,7 @@
     ws.onmessage = (e) => {
       const d = JSON.parse(e.data);
       if (d.t === 'ola') {
+        linksHttps = d.https || [];
         nomeJogador = `<b>Jogador ${d.jogador}</b>${d.teste ? ' (teste)' : ''}`;
         mostrarStatus(); acenderLuz(d.jogador - 1);
       } else if (d.t === 'vib') {
@@ -310,7 +380,8 @@
 
   // Modo baixa latencia: um pacote minusculo a cada 30ms impede que o Wi-Fi
   // do celular entre em economia de energia (o que atrasa os comandos).
-  setInterval(() => { if (cfg.turbo === '1') enviar('k'); }, 30);
+  // (se o giroscopio ja esta mandando dados, ele mesmo mantem o Wi-Fi acordado)
+  setInterval(() => { if (cfg.turbo === '1' && performance.now() - ultimoMov > 100) enviar('k'); }, 30);
 
   // ---------------- Estado ----------------
   const contagem = {};            // botao -> quantos dedos estao nele
@@ -412,8 +483,8 @@
 
   const pad = document.getElementById('pad');
 
-  pad.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#tela,#engrenagem')) return;
+  const aoTocar = (e) => {
+    if (e.target.closest('#tela,#engrenagem,.ui')) return;
     if (editando) { edInicio(e); return; }
     e.preventDefault();
     if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
@@ -431,7 +502,9 @@
     const els = botoesEm(e.clientX, e.clientY);
     dedos.set(e.pointerId, { tipo: 'btn', els });
     els.forEach(el => apertar(el, true));
-  }, { passive: false });
+  };
+  pad.addEventListener('pointerdown', aoTocar, { passive: false });
+  document.getElementById('raquete').addEventListener('pointerdown', aoTocar, { passive: false });
 
   function mover(e) {
     if (editando) { edMover(e); return; }
@@ -482,6 +555,7 @@
     cfg[g.dataset.cfg] = b.dataset.v; salvar(); marcar();
     if (g.dataset.cfg === 'tatil') tocar();
     if (g.dataset.cfg === 'rumble') aplicarRumble();
+    if (g.dataset.cfg === 'mov') { if (cfg.mov === '1') ligarSensores(); else desligarSensores(); }
   }));
   document.getElementById('engrenagem').addEventListener('click', () => { marcar(); ajustes.classList.add('aberto'); });
   document.getElementById('fecharAjustes').addEventListener('click', () => ajustes.classList.remove('aberto'));
@@ -624,7 +698,7 @@
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        travarOrientacao();
       } else await document.exitFullscreen();
     } catch (_) {}
     pedirTelaAcesa();
@@ -637,6 +711,121 @@
   async function pedirTelaAcesa() {
     try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (_) {}
   }
+
+  // ---------------- Movimento (giroscopio + acelerometro) ----------------
+  // O celular manda os sensores ao PC, que repassa aos emuladores (Dolphin etc.) pelo protocolo DSU.
+  let linksHttps = [], movLigado = false, ultimoMov = 0, contaMov = 0, amostras = null, barraPendente = false, intensidade = 0;
+  const rqHz = document.getElementById('rqHz'), rqBarra = document.getElementById('rqBarra');
+  const statusEl = document.getElementById('status'), rqStatus = document.getElementById('rqStatus');
+  new MutationObserver(() => { rqStatus.innerHTML = statusEl.innerHTML; })
+    .observe(statusEl, { subtree: true, childList: true, characterData: true, attributes: true });
+  rqStatus.innerHTML = statusEl.innerHTML;
+
+  function aoMover(e) {
+    const a = e.accelerationIncludingGravity, r = e.rotationRate || {};
+    if (!a || a.x == null) return;
+    if (amostras) amostras.push([a.z, r.alpha || 0, r.beta || 0, r.gamma || 0]);
+    const sinal = cfg.sinal === '-1' ? -1 : 1, b = cfg.bias || [0, 0, 0];
+    const al = (r.alpha || 0) - b[0], be = (r.beta || 0) - b[1], ga = (r.gamma || 0) - b[2];
+    enviar({ t: 'm', a: [+(a.x * sinal).toFixed(3), +(a.y * sinal).toFixed(3), +(a.z * sinal).toFixed(3)],
+             r: [+al.toFixed(2), +be.toFixed(2), +ga.toFixed(2)], ts: +e.timeStamp.toFixed(2) });
+    ultimoMov = performance.now(); contaMov++;
+    intensidade = Math.hypot(al, be, ga);
+    if (!barraPendente) {
+      barraPendente = true;
+      requestAnimationFrame(() => { barraPendente = false; rqBarra.style.width = Math.min(120, intensidade / 6) + 'px'; });
+    }
+  }
+  setInterval(() => {
+    if (movLigado) rqHz.textContent = contaMov ? `✓ movimento: ${contaMov} leituras/s` : '⚠ sem dados do giroscópio';
+    contaMov = 0;
+  }, 1000);
+
+  function mostrarAvisoHttps() {
+    const caixa = document.getElementById('linksHttps');
+    caixa.innerHTML = '';
+    const lista = linksHttps.length ? linksHttps : [`https://${location.hostname}:8443`];
+    for (const l of lista) {
+      const a = document.createElement('a');
+      a.href = l + '/#raquete'; a.textContent = l;
+      const p = document.createElement('p'); p.appendChild(a); caixa.appendChild(p);
+    }
+    document.getElementById('avisoHttps').classList.add('aberto');
+  }
+  document.getElementById('fecharAviso').addEventListener('click', () => document.getElementById('avisoHttps').classList.remove('aberto'));
+
+  async function ligarSensores() {
+    if (!window.isSecureContext) { mostrarAvisoHttps(); return false; }
+    if (typeof DeviceMotionEvent === 'undefined') { alert('Este navegador não tem acesso aos sensores de movimento.'); return false; }
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {   // iPhone
+      try {
+        if (await DeviceMotionEvent.requestPermission() !== 'granted') { alert('Permita o acesso a "Movimento e orientação" para usar o giroscópio.'); return false; }
+      } catch (_) { alert('Toque no botão de novo para permitir o acesso ao movimento.'); return false; }
+    }
+    if (!movLigado) { window.addEventListener('devicemotion', aoMover); movLigado = true; }
+    return true;
+  }
+  function desligarSensores() {
+    if (document.body.classList.contains('raquete') || cfg.mov === '1') return;
+    window.removeEventListener('devicemotion', aoMover); movLigado = false;
+  }
+
+  function soltarTudo() { for (const [id] of [...dedos]) fim({ pointerId: id }); }
+  function travarOrientacao() {
+    if (document.fullscreenElement && screen.orientation && screen.orientation.lock)
+      screen.orientation.lock(document.body.classList.contains('raquete') ? 'portrait' : 'landscape').catch(() => {});
+  }
+
+  async function entrarRaquete() {
+    ajustes.classList.remove('aberto');
+    if (!(await ligarSensores())) return;
+    soltarTudo();
+    document.body.classList.add('raquete');
+    cfg.modo = 'raquete'; salvar();
+    travarOrientacao();
+  }
+  function sairRaquete() {
+    soltarTudo();
+    document.body.classList.remove('raquete');
+    cfg.modo = 'controle'; salvar();
+    desligarSensores();
+    travarOrientacao();
+  }
+  document.getElementById('abrirRaquete').addEventListener('click', entrarRaquete);
+  document.getElementById('rqSair').addEventListener('click', sairRaquete);
+  document.getElementById('rqTela').addEventListener('click', () => botaoTela.click());
+
+  // Calibrar: celular deitado e parado -> descobre o sinal do acelerometro e o desvio do giroscopio
+  const botaoCalibrar = document.getElementById('rqCalibrar');
+  botaoCalibrar.addEventListener('click', () => {
+    if (amostras) return;
+    amostras = [];
+    botaoCalibrar.textContent = '⏳ Deite o celular, tela p/ cima, e não mexa…';
+    setTimeout(() => {
+      const lista = amostras; amostras = null;
+      if (lista.length < 10) { botaoCalibrar.textContent = '⚖ Calibrar'; alert('Não chegaram dados do giroscópio.'); return; }
+      const media = i => lista.reduce((s, v) => s + v[i], 0) / lista.length;
+      cfg.sinal = media(0) >= 0 ? '1' : '-1';
+      cfg.bias = [media(1), media(2), media(3)];
+      salvar();
+      botaoCalibrar.textContent = '✓ Calibrado';
+      setTimeout(() => { botaoCalibrar.textContent = '⚖ Calibrar'; }, 2000);
+    }, 2500);
+  });
+
+  // Ao abrir pelo link seguro (#raquete) ou se ja estava no modo raquete
+  if (location.hash === '#raquete') { cfg.modo = 'raquete'; salvar(); history.replaceState(null, '', location.pathname); }
+  function ligarAoAbrir() {
+    // iPhone so permite pedir acesso ao movimento depois de um toque
+    if (window.isSecureContext && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      rqHz.textContent = 'toque na tela para ativar o movimento';
+      document.addEventListener('pointerup', () => ligarSensores(), { once: true });
+    } else ligarSensores();
+  }
+  if (cfg.modo === 'raquete') {
+    document.body.classList.add('raquete');
+    ligarAoAbrir();
+  } else if (cfg.mov === '1') ligarAoAbrir();
 
   conectar();
 })();

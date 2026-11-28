@@ -12,7 +12,11 @@ import sys
 
 from aiohttp import web, WSMsgType
 
+import certificado
+import dsu
+
 PORTA = int(os.environ.get("PORTA", "8000"))
+PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 try:
@@ -101,6 +105,8 @@ def limitar(v, minimo=-1.0, maximo=1.0):
 # Jogadores
 # --------------------------------------------------------------------------
 vagas = {}  # numero do jogador -> websocket
+servidor_dsu = dsu.ServidorDSU()
+links_https = []  # preenchido na inicializacao
 
 
 def reservar_vaga(ws):
@@ -148,7 +154,11 @@ async def ws_handler(request):
     if len(vagas) > 4:
         print("  ! Atencao: a maioria dos jogos (XInput) so reconhece 4 controles.")
 
-    await ws.send_json({"t": "ola", "jogador": jogador, "teste": MODO_TESTE})
+    # Movimento (giroscopio) para emuladores: Jogador 1..4 = slot DSU 0..3
+    estado = servidor_dsu.conectar(jogador - 1) if jogador <= 4 else None
+
+    await ws.send_json({"t": "ola", "jogador": jogador, "teste": MODO_TESTE,
+                        "https": links_https, "dsu": estado is not None})
 
     try:
         async for msg in ws:
@@ -164,6 +174,16 @@ async def ws_handler(request):
                 continue
 
             tipo = d.get("t")
+            if tipo == "m":  # movimento do celular -> emuladores (DSU)
+                if estado is not None:
+                    try:
+                        a = [float(v) for v in d["a"][:3]]
+                        r = [float(v) for v in d["r"][:3]]
+                        estado.movimento(a, r, float(d.get("ts", 0)))
+                    except (KeyError, TypeError, ValueError, IndexError):
+                        continue
+                    servidor_dsu.enviar(estado)
+                continue
             if tipo == "b":  # botao
                 nome = d.get("k")
                 if nome in NOMES_BOTOES:
@@ -172,6 +192,9 @@ async def ws_handler(request):
                     else:
                         pad.release_button(button=botao(nome))
                     pad.update()
+                    if estado is not None:
+                        (estado.botoes.add if d.get("v") else estado.botoes.discard)(nome)
+                        servidor_dsu.enviar(estado)
             elif tipo == "s":  # analogico
                 x = limitar(d.get("x"))
                 y = limitar(d.get("y"))
@@ -180,13 +203,19 @@ async def ws_handler(request):
                 else:
                     pad.right_joystick_float(x_value_float=x, y_value_float=y)
                 pad.update()
+                if estado is not None:
+                    estado.sticks["L" if d.get("k") == "L" else "R"] = (x, y)
             elif tipo == "g":  # gatilho
                 v = limitar(d.get("v"), 0.0, 1.0)
-                if d.get("k") == "LT":
+                nome = "LT" if d.get("k") == "LT" else "RT"
+                if nome == "LT":
                     pad.left_trigger_float(value_float=v)
                 else:
                     pad.right_trigger_float(value_float=v)
                 pad.update()
+                if estado is not None:
+                    (estado.botoes.add if v > 0.5 else estado.botoes.discard)(nome)
+                    servidor_dsu.enviar(estado)
             elif tipo == "p":  # ping
                 await ws.send_json({"t": "p", "v": d.get("v")})
     finally:
@@ -197,6 +226,8 @@ async def ws_handler(request):
         except Exception:
             pass
         del pad
+        if estado is not None:
+            servidor_dsu.desconectar(estado.slot)
         vagas.pop(jogador, None)
         print(f"- Jogador {jogador} saiu. Conectados: {len(vagas)}")
 
@@ -258,24 +289,38 @@ def turbinar_windows():
         pass
 
 
-def main():
+async def iniciar():
     turbinar_windows()
     app = web.Application()
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
     app.router.add_static("/static", PASTA_STATIC)
+    runner = web.AppRunner(app, access_log=None)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", PORTA).start()
 
     ips = todos_ips()
+    ctx, erro_https = certificado.contexto_ssl(ips)
+    if ctx:
+        await web.TCPSite(runner, "0.0.0.0", PORTA_HTTPS, ssl_context=ctx).start()
+        links_https.extend(f"https://{ip}:{PORTA_HTTPS}" for ip in ips)
+
+    erro_dsu = None
+    try:
+        await dsu.iniciar(servidor_dsu)
+    except OSError as erro:
+        erro_dsu = erro
+
     url = f"http://{ips[0]}:{PORTA}"
-    print("=" * 56)
+    print("=" * 60)
     print("  CONTROLE XBOX 360 PELO CELULAR")
-    print("=" * 56)
+    print("=" * 60)
     if MODO_TESTE:
         print("  ! MODO TESTE: vgamepad/ViGEmBus nao encontrado.")
         print(f"    ({ERRO_VG})")
         print("    Os botoes so vao aparecer aqui no terminal.")
         print("    No Windows rode: pip install vgamepad")
-        print("-" * 56)
+        print("-" * 60)
     print("  Conecte o celular no MESMO Wi-Fi do PC e abra:")
     print(f"\n      {url}\n")
     if len(ips) > 1:
@@ -285,10 +330,29 @@ def main():
         print()
     print(f"  Via cabo USB com conectar_usb.bat: http://localhost:{PORTA}\n")
     mostrar_qr(url)
+    print("-" * 60)
+    print("  MODO RAQUETE / GIROSCOPIO (Dolphin, emuladores de Switch):")
+    if ctx:
+        print(f"    Pelo Wi-Fi abra o endereco seguro: {links_https[0]}")
+        print("    (aceite o aviso: Avancado -> Continuar)")
+    else:
+        print(f"    ! HTTPS desligado: {erro_https}")
+        print("    O giroscopio so funciona pelo cabo USB (http://localhost).")
+    if erro_dsu:
+        print(f"    ! Servidor de movimento (DSU) nao iniciou: {erro_dsu}")
+    else:
+        print(f"    Emulador -> servidor DSU {dsu.HOST_DSU}:{dsu.PORTA_DSU} (Jogador N = slot N-1)")
+    print("-" * 60)
     print("  Cada celular conectado = 1 controle. Ctrl+C para sair.")
-    print("=" * 56)
+    print("=" * 60)
+    await asyncio.Event().wait()
 
-    web.run_app(app, host="0.0.0.0", port=PORTA, print=None)
+
+def main():
+    try:
+        asyncio.run(iniciar())
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":
