@@ -68,9 +68,34 @@ que o terminal mostrar.
   L3/R3, Back, Start e Guide.
 - Multitoque: anda, mira e atira ao mesmo tempo.
 - Dá para deslizar o dedo entre botões (ex.: de A para B).
-- **Vibração**: quando o jogo vibra o controle, o celular vibra (Android).
+- **Resposta tátil** (botão ⚙ Ajustes: desligada/fraca/média/forte): clique ao apertar
+  e soltar, gatilhos com toque mais longo, batida quando o analógico chega na borda,
+  ticks ao deslizar no D-pad.
+- **Vibração do jogo (rumble)**: quando o jogo vibra o controle, o celular vibra,
+  com intensidade simulada por pulsos. Funciona no Android; no iPhone (iOS 18+) só o clique tátil.
+- **Modo baixa latência** (ligado por padrão) e zona morta ajustável dos analógicos.
 - Luz do jogador e latência (ms) aparecem no topo.
 - Reconecta sozinho se o Wi-Fi cair; ao sair, o controle é solto (nada fica "preso").
+
+## Diminuindo o atraso ao máximo
+
+O programa já faz por conta própria:
+- Envia cada comando **na hora**, sem esperar o próximo quadro da tela e sem
+  compressão (TCP_NODELAY).
+- **Modo baixa latência**: manda um pacote minúsculo a cada 30ms para o Wi-Fi do
+  celular não "cochilar". A economia de energia do Wi-Fi é a maior causa de atraso.
+- No Windows, roda com **prioridade alta** e relógio do sistema em 1ms.
+- Pelo cabo (`http://localhost:8000`), o celular lê o toque direto do sensor
+  (`pointerrawupdate`), sem esperar a tela atualizar.
+
+O que **você** pode fazer, do melhor para o pior:
+1. **Use o cabo USB** (`conectar_usb.bat`): é o mais rápido e estável.
+2. Wi-Fi **5 GHz** e o **PC ligado no roteador por cabo**.
+3. No celular: desative a **economia de bateria** e o "Wi-Fi inteligente"/"troca automática para dados móveis".
+4. No jogo: desative o **V-Sync** e use o modo "tela cheia" (não "janela sem bordas").
+5. Feche downloads e streaming na mesma rede.
+
+O número em **ms** no topo do controle é o tempo de ida e volta: abaixo de 20ms está ótimo.
 
 ## Problemas comuns
 

@@ -112,8 +112,15 @@ def reservar_vaga(ws):
 
 
 async def ws_handler(request):
-    ws = web.WebSocketResponse(heartbeat=5)
+    ws = web.WebSocketResponse(heartbeat=5, compress=False)
     await ws.prepare(request)
+    # Sem algoritmo de Nagle: cada pacote sai na hora, sem esperar juntar dados
+    sock = request.transport.get_extra_info("socket") if request.transport else None
+    if sock is not None:
+        try:
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except OSError:
+            pass
 
     jogador = reservar_vaga(ws)
     ip = request.remote
@@ -147,9 +154,13 @@ async def ws_handler(request):
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue
+            if msg.data == "k":
+                continue
             try:
                 d = json.loads(msg.data)
             except ValueError:
+                continue
+            if not isinstance(d, dict):
                 continue
 
             tipo = d.get("t")
@@ -234,7 +245,21 @@ def mostrar_qr(url):
         pass
 
 
+def turbinar_windows():
+    """Prioridade alta para o processo e relogio do Windows em 1ms (menos atraso)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        HIGH_PRIORITY_CLASS = 0x00000080
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), HIGH_PRIORITY_CLASS)
+        ctypes.windll.winmm.timeBeginPeriod(1)
+    except Exception:
+        pass
+
+
 def main():
+    turbinar_windows()
     app = web.Application()
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
