@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "2.0 (calibracao de movimento)"
+VERSAO = "2.1 (rastreio pela webcam)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -143,6 +143,17 @@ async def monitor_handler(request):
             try:
                 d = json.loads(msg.data)
             except ValueError:
+                continue
+            # mensagens do jogo para um celular (so tipos conhecidos)
+            if isinstance(d, dict) and d.get("t") == "paraCelular":
+                alvo = vagas.get(d.get("j"))
+                msg_cel = d.get("msg")
+                if alvo is not None and not alvo.closed and isinstance(msg_cel, dict) and msg_cel.get("t") in ("luz",):
+                    cor = str(msg_cel.get("cor", ""))[:16]
+                    try:
+                        await alvo.send_json({"t": "luz", "on": bool(msg_cel.get("on")), "cor": cor})
+                    except Exception:
+                        pass
                 continue
             if isinstance(d, dict) and d.get("t") == "vibrar":
                 alvo = vagas.get(d.get("j"))

@@ -182,6 +182,16 @@
   .rq-sensor i { display: block; height: 6px; width: 0; max-width: 120px; background: var(--verde); border-radius: 3px; }
   button.ui { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--peca-borda);
               background: var(--peca); color: var(--texto); font-size: 14px; }
+  /* Modo Luz: a tela vira um marcador colorido para a webcam do PC achar o celular */
+  #luz { display: none; position: fixed; inset: 0; z-index: 15; flex-direction: column; justify-content: space-between;
+         align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 10px); }
+  #luz.on { display: flex; }
+  #luz .aviso { font-size: 12px; color: #000; background: #ffffffaa; padding: 4px 10px; border-radius: 99px; text-align: center; }
+  #luz .barra { display: flex; gap: 10px; }
+  #luz .btn { position: relative; width: 22vw; height: 9vh; border-radius: 3vh; font-size: 2.6vh;
+              background: #000000aa; color: #fff; border-color: #ffffff55; }
+  #luz .fechar { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 10px; width: 36px; height: 36px;
+                 border-radius: 50%; border: 0; background: #00000077; color: #fff; font-size: 18px; }
   #avisoHttps { display: none; position: fixed; inset: 0; background: #000c; z-index: 10;
                 align-items: center; justify-content: center; }
   #avisoHttps.aberto { display: flex; }
@@ -271,6 +281,11 @@
   <div class="btn rqc" data-f="RB">◎ Recentrar mira</div>
   <div class="rq-sensor"><span id="rqHz">aguardando sensores…</span><i id="rqBarra"></i></div>
   <div class="rq-linha"><button class="ui" id="rqCalibrar">⚖ Calibrar</button><button class="ui" id="rqTela">⛶</button><button class="ui" id="rqSair">✕ Voltar ao controle</button></div>
+</div>
+<div id="luz">
+  <div class="aviso">📷 Tela virada para a câmera · brilho no máximo</div>
+  <button class="ui fechar" id="luzFechar" title="Esconder a luz">✕</button>
+  <div class="barra"><div class="btn" data-f="Y">2</div><div class="btn" data-f="RB">◎</div><div class="btn" data-f="A">A</div><div class="btn" data-f="START">+</div></div>
 </div>
 <div id="avisoHttps">
   <div class="caixa">
@@ -370,6 +385,8 @@
         linksHttps = d.https || [];
         nomeJogador = `<b>Jogador ${d.jogador}</b>${d.teste ? ' (teste)' : ''}`;
         mostrarStatus(); acenderLuz(d.jogador - 1);
+      } else if (d.t === 'luz') {            // o jogo pediu para a tela virar um marcador colorido
+        mudarLuz(!!d.on, d.cor);
       } else if (d.t === 'toque') {          // o jogo pediu um "toque" (ex.: bola na raquete)
         if (+cfg.tatil > 0) vibrar(d.ms);
       } else if (d.t === 'vib') {
@@ -513,6 +530,19 @@
   };
   pad.addEventListener('pointerdown', aoTocar, { passive: false });
   document.getElementById('raquete').addEventListener('pointerdown', aoTocar, { passive: false });
+  document.getElementById('luz').addEventListener('pointerdown', aoTocar, { passive: false });
+
+  // ---------------- Modo Luz (marcador para a webcam) ----------------
+  const luzEl = document.getElementById('luz');
+  let luzEscondida = false;
+  function mudarLuz(on, cor) {
+    if (!on) luzEscondida = false;
+    if (/^#[0-9a-fA-F]{6}$/.test(cor || '')) luzEl.style.background = cor;
+    const mostrar = on && !luzEscondida;
+    if (mostrar !== luzEl.classList.contains('on')) { soltarTudoLuz(); luzEl.classList.toggle('on', mostrar); }
+  }
+  function soltarTudoLuz() { for (const [id] of [...dedos]) fim({ pointerId: id }); }
+  document.getElementById('luzFechar').addEventListener('click', () => { luzEscondida = true; soltarTudoLuz(); luzEl.classList.remove('on'); });
 
   function mover(e) {
     if (editando) { edMover(e); return; }

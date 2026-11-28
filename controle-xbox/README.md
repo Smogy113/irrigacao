@@ -109,6 +109,18 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
   Tem um teste ao vivo no final (como testar a zona morta de um analógico). Fica salvo para cada jogador.
   > O celular mede **rotação**, não posição: a calibração aprende o *seu jeito de mover o braço*
   > e estima onde a raquete está a partir disso. Mover o braço sem girar o celular não é detectado.
+- **📷 Webcam (posição real, estilo PlayStation Move):** com uma webcam no PC, a tela de cada celular
+  vira uma **luz colorida** (Lado 1 = magenta, Lado 2 = ciano) e a webcam acha onde ela está.
+  Mover o celular para os lados, para cima/baixo ou para frente/trás move a raquete de verdade,
+  e você pode **andar de verdade** pela sala. O giroscópio continua cuidando da rotação.
+  1. Coloque a webcam **em cima ou embaixo da TV**, olhando para onde vocês vão jogar.
+  2. No menu do jogo: **Webcam → 📷 Ligada** (o navegador pede permissão) e **Testar câmera**
+     (ou aperte **1** no celular no menu).
+  3. No celular: **brilho no máximo** e a **tela virada para a câmera** (pegada de raquete).
+  4. No teste, confira o círculo em volta do celular e a distância. Ajuste a **Sensibilidade** se precisar.
+  5. Aperte **◎** na posição de "pronto": é a partir dela que o movimento é medido.
+  - Dicas: evite objetos **magenta/ciano** e luz forte atrás de vocês; um ambiente meio escuro ajuda.
+    A distância (frente/trás) é a medida menos precisa. A tecla **V** mostra/esconde a câmera durante o jogo.
 
 🤖 **Automático** (mais fácil):
 - A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.

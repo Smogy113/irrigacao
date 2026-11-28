@@ -52,7 +52,16 @@
   #menu.oculto, #calib.oculto { display: none; }
   #calib { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 6;
            background: #0c0d10f0; padding: 16px; }
-  #calib .caixa { width: min(900px, 100%); }
+  #calib .caixa, #camTela .caixa { width: min(900px, 100%); }
+  #camTela { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 6;
+             background: #0c0d10f0; padding: 16px; }
+  #camTela.oculto { display: none; }
+  #camVer { width: 100%; height: auto; background: #000; border-radius: 12px; display: block; transform: scaleX(-1); }
+  #camInfo { margin-top: 8px; font-size: 15px; line-height: 1.6; }
+  #camInfo .ok { color: var(--verde); } #camInfo .ruim { color: var(--amarelo); }
+  #pip { left: 12px; bottom: 12px; width: 192px; height: 144px; border-radius: 10px; border: 1px solid var(--borda);
+         transform: scaleX(-1); display: none; z-index: 3; background: #000; }
+  body.comCamera #pip { display: block; }
   #calib h2 { margin: 0 0 6px; }
   #calibPasso { font-size: 20px; margin: 6px 0 4px; min-height: 52px; }
   #calibPasso b { color: var(--amarelo); }
@@ -112,6 +121,8 @@
       <button data-controle="total">🎯 Total (anda e move a raquete)</button><button data-controle="auto">🤖 Automático (só balança)</button></div>
     <div class="linha" id="linhaAjuda"><span>Ajuda na mira:</span>
       <button data-ajuda="0">Nenhuma</button><button data-ajuda="1">Média</button><button data-ajuda="2">Alta</button></div>
+    <div class="linha" id="linhaCamera"><span>Webcam (posição real):</span>
+      <button data-camera="1">📷 Ligada</button><button data-camera="0">Desligada</button><button id="abrirCam">Testar câmera</button></div>
     <div class="linha" id="linhaTela"><span>Tela (2 jogadores):</span>
       <button data-tela="dividida">◧ Dividida</button><button data-tela="unica">▭ Única (de lado)</button></div>
     <div class="linha" id="linhaNivel"><span>Computador:</span>
@@ -125,6 +136,19 @@
   </div>
 </div>
 
+<canvas id="pip" class="camada" width="192" height="144"></canvas>
+<div id="camTela" class="camada oculto">
+  <div class="caixa">
+    <h2 style="margin:0 0 6px">📷 Testar câmera</h2>
+    <p style="margin:0 0 8px;color:var(--fraco)">A tela de cada celular vira uma luz colorida (Lado 1 = <b style="color:#ff00ff">magenta</b>, Lado 2 = <b style="color:#00ffff">ciano</b>).
+      Deixe a <b>tela virada para a webcam</b> e o <b>brilho no máximo</b>. Os pontos coloridos abaixo mostram o que a câmera achou.</p>
+    <canvas id="camVer" width="640" height="480"></canvas>
+    <div id="camInfo"></div>
+    <div class="linha"><span>Sensibilidade:</span>
+      <button data-ganho="0.7">Baixa</button><button data-ganho="1">Normal</button><button data-ganho="1.4">Alta</button></div>
+    <div class="linha"><button class="grande" id="fecharCam">Voltar (− no celular)</button></div>
+  </div>
+</div>
 <div id="calib" class="camada oculto">
   <div class="caixa">
     <h2 id="calibTitulo">📐 Calibrar movimento</h2>
@@ -172,7 +196,7 @@
   const mulT = (A, B) => A.map(l => [0, 1, 2].map(c => l[0] * B[c][0] + l[1] * B[c][1] + l[2] * B[c][2]));   // A * B^T
   const mul3v = (A, v) => V3(A[0][0] * v[0] + A[0][1] * v[1] + A[0][2] * v[2], A[1][0] * v[0] + A[1][1] * v[1] + A[1][2] * v[2], A[2][0] * v[0] + A[2][1] * v[1] + A[2][2] * v[2]);
 
-  const CONF = { controle: 'total', ajuda: 1, tela: 'dividida', nivel: 1, alvoPontos: 11 };
+  const CONF = { controle: 'total', ajuda: 1, tela: 'dividida', nivel: 1, alvoPontos: 11, camera: 0, ganho: 1 };
   try { Object.assign(CONF, JSON.parse(localStorage.getItem('pingpong-conf') || '{}')); } catch (_) {}
   const salvarConf = () => { try { localStorage.setItem('pingpong-conf', JSON.stringify(CONF)); } catch (_) {} };
 
@@ -344,6 +368,7 @@
     const n = Math.hypot(fx, fy);
     if (n < 0.2) { fx = 0; fy = 1; } else { fx /= n; fy /= n; }
     c.C = [[fy, -fx, 0], [fx, fy, 0], [0, 0, 1]];                // linhas: direita, frente, cima
+    definirRefCamera(c.j);
   }
   // celular -> mundo do jogo de um lado (x = direita*s, y = cima, z = -frente*s)
   function matJogo(c, s) {
@@ -509,6 +534,184 @@
   const nomeLado = i => jogadores[i].nome;
   const ajuda = () => AJUDAS[CONF.ajuda];
   const modoTotal = jog => CONF.controle === 'total' && jog.tipo === 'celular' && temMovimento(celulares.get(jog.j));
+
+  // ======================= Webcam: acha a tela colorida de cada celular =======================
+  // Estilo PlayStation Move: posicao na imagem = esquerda/direita e cima/baixo; tamanho da mancha = distancia.
+  const CORES_LUZ = [{ nome: 'magenta', hex: '#ff00ff', h: 300 }, { nome: 'ciano', hex: '#00ffff', h: 185 }];
+  const CAM_W = 320, CAM_H = 240, CAM_FOV = 65 * RAD;
+  const TELA_M = 0.0478;                         // "tamanho" (desvio padrao) de uma tela de ~7x15 cm, em metros
+  const CAM_F = (CAM_W / 2) / Math.tan(CAM_FOV / 2);   // distancia focal em pixels
+  const novoRastro = () => ({ ok: false, visto: 0, u: 0, v: 0, S: 0, n: 0, pos: null, ref: null, refPendente: false,
+                              off: [0, 0, 0], offAnt: [0, 0, 0], velJogo: V3() });
+  const cam = { ligada: false, erro: null, video: null, cv: null, ctx: null, ultimoT: -1, fps: 0, quadros: 0, tFps: 0,
+                rast: [novoRastro(), novoRastro()], mask: [new Uint8Array(CAM_W * CAM_H), new Uint8Array(CAM_W * CAM_H)] };
+  window.__jogo.cam = cam;
+
+  async function ligarCamera() {
+    if (cam.ligada) return true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60 } }, audio: false });
+      cam.video = document.createElement('video');
+      cam.video.muted = true; cam.video.playsInline = true; cam.video.srcObject = stream;
+      await cam.video.play();
+      cam.cv = document.createElement('canvas'); cam.cv.width = CAM_W; cam.cv.height = CAM_H;
+      cam.ctx = cam.cv.getContext('2d', { willReadFrequently: true });
+      cam.ligada = true; cam.erro = null;
+    } catch (e) {
+      cam.erro = e && e.name === 'NotAllowedError' ? 'o navegador não deu permissão para a câmera' : 'nenhuma webcam encontrada (' + ((e && e.message) || e) + ')';
+    }
+    atualizarLuzes(true);
+    return cam.ligada;
+  }
+  function desligarCamera() {
+    if (cam.video && cam.video.srcObject) cam.video.srcObject.getTracks().forEach(t => t.stop());
+    cam.ligada = false; cam.rast.forEach(r => Object.assign(r, novoRastro()));
+    atualizarLuzes(true);
+  }
+  const rastreando = k => CONF.camera && cam.ligada && jogadores[k].tipo === 'celular';
+
+  function processarCamera(agora) {
+    if (!cam.ligada || !cam.video || cam.video.readyState < 2) return;
+    const t = cam.video.currentTime;
+    if (t === cam.ultimoT) return;                 // so processa quadros novos da webcam
+    cam.ultimoT = t; cam.quadros++;
+    if (agora - cam.tFps > 1000) { cam.fps = cam.quadros; cam.quadros = 0; cam.tFps = agora; }
+    cam.ctx.drawImage(cam.video, 0, 0, CAM_W, CAM_H);
+    const px = cam.ctx.getImageData(0, 0, CAM_W, CAM_H).data;
+    const GX = 16, GY = 12, cw = CAM_W / GX, ch = CAM_H / GY;
+    for (let k = 0; k < 2; k++) {
+      const r = cam.rast[k], mask = cam.mask[k];
+      mask.fill(0);
+      if (!rastreando(k)) { r.ok = false; continue; }
+      const h0 = CORES_LUZ[k].h, grade = new Uint16Array(GX * GY);
+      for (let i = 0, p = 0; i < CAM_W * CAM_H; i++, p += 4) {
+        const R = px[p], Gc = px[p + 1], B = px[p + 2];
+        const max = R > Gc ? (R > B ? R : B) : (Gc > B ? Gc : B), min = R < Gc ? (R < B ? R : B) : (Gc < B ? Gc : B), d = max - min;
+        if (max < 90 || d < 0.4 * max) continue;      // escuro demais ou pouco saturado
+        let h = max === R ? 60 * (Gc - B) / d : max === Gc ? 60 * ((B - R) / d + 2) : 60 * ((R - Gc) / d + 4);
+        if (h < 0) h += 360;
+        let dh = Math.abs(h - h0); if (dh > 180) dh = 360 - dh;
+        if (dh > 28) continue;
+        mask[i] = 1;
+        const x = i % CAM_W, y = (i / CAM_W) | 0;
+        grade[((y / ch) | 0) * GX + ((x / cw) | 0)]++;
+      }
+      // regiao com mais pixels da cor -> centro e tamanho da mancha (ignora pontinhos soltos)
+      let melhor = 0, celula = -1;
+      for (let g = 0; g < grade.length; g++) if (grade[g] > melhor) { melhor = grade[g]; celula = g; }
+      if (melhor < 3) { if (agora - r.visto > 250) r.ok = false; continue; }
+      let cx = ((celula % GX) + 0.5) * cw, cy = (((celula / GX) | 0) + 0.5) * ch, raio = 45, n = 0, sx = 0, sy = 0, sxx = 0, syy = 0;
+      for (let it = 0; it < 2; it++) {
+        n = sx = sy = sxx = syy = 0;
+        const x0 = Math.max(0, (cx - raio) | 0), x1 = Math.min(CAM_W - 1, (cx + raio) | 0), y0 = Math.max(0, (cy - raio) | 0), y1 = Math.min(CAM_H - 1, (cy + raio) | 0);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (mask[y * CAM_W + x]) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; }
+        if (!n) break;
+        cx = sx / n; cy = sy / n;
+      }
+      if (n < 6) { if (agora - r.visto > 250) r.ok = false; continue; }
+      const S = Math.max(1, Math.sqrt(Math.max(0, sxx / n - cx * cx) + Math.max(0, syy / n - cy * cy)));
+      const primeiro = !r.ok || agora - r.visto > 250;
+      r.u = primeiro ? cx : lerp(r.u, cx, 0.65); r.v = primeiro ? cy : lerp(r.v, cy, 0.65); r.S = primeiro ? S : lerp(r.S, S, 0.3);
+      r.n = n; r.ok = true; r.visto = agora;
+      const dist = CAM_F * TELA_M / r.S;
+      r.pos = [(r.u - CAM_W / 2) * dist / CAM_F, (r.v - CAM_H / 2) * dist / CAM_F, dist];
+      if (r.refPendente) { r.ref = r.pos.slice(); r.refPendente = false; }
+    }
+  }
+  // posicao de "pronto" da camera = onde o celular estava quando apertou centralizar
+  function definirRefCamera(j) {
+    const k = jogadores.findIndex(p => p.tipo === 'celular' && p.j === j);
+    if (k < 0) return;
+    const r = cam.rast[k];
+    if (r.ok && r.pos) { r.ref = r.pos.slice(); r.refPendente = false; } else r.refPendente = true;
+    r.off = [0, 0, 0]; r.offAnt = [0, 0, 0];
+  }
+  // deslocamento desde o "pronto", no referencial do jogador: [direita, cima, frente] (metros)
+  function atualizarDeslocamentos(agora, dt) {
+    for (let k = 0; k < 2; k++) {
+      const r = cam.rast[k];
+      const visto = r.ok && r.ref && r.pos && agora - r.visto < 250;
+      let alvo = [0, 0, 0];
+      if (visto) {
+        const g = CONF.ganho;
+        // a camera olha para o jogador: a direita dele aparece a esquerda na imagem
+        alvo = [clamp(-(r.pos[0] - r.ref[0]) * g, -1.2, 1.2), clamp(-(r.pos[1] - r.ref[1]) * g, -0.5, 0.6), clamp(-(r.pos[2] - r.ref[2]) * g * 0.7, -0.6, 0.6)];
+      }
+      r.offAnt = r.off.slice();
+      r.off = r.off.map((v, i) => visto ? lerp(v, alvo[i], 0.6) : v * 0.9);
+      const s = jogadores[k].s, d = Math.max(dt, 1e-3);
+      const vel = V3(s * (r.off[0] - r.offAnt[0]) / d, (r.off[1] - r.offAnt[1]) / d, -s * (r.off[2] - r.offAnt[2]) / d);
+      r.velJogo.lerp(vel.clampLength(0, 8), 0.4);
+    }
+  }
+  const camAtiva = jog => jog.total && rastreando(jog.lado) && cam.rast[jog.lado].ref;
+
+  // liga/desliga a "luz" (tela colorida) dos celulares que estao jogando
+  let contLuz = 0;
+  function atualizarLuzes(forcar) {
+    contLuz++;
+    const naPartida = new Set();
+    for (const jog of jogadores) if (jog.tipo === 'celular') {
+      naPartida.add(jog.j);
+      const on = !!(CONF.camera && cam.ligada);
+      const estado = on + CORES_LUZ[jog.lado].hex;
+      if (forcar || contLuz % 4 === 0 || jog.luz !== estado) {
+        enviarCelular(jog.j, { t: 'luz', on, cor: CORES_LUZ[jog.lado].hex }); jog.luz = estado;
+      }
+    }
+    // celulares que sairam da partida apagam a luz
+    for (const c of celulares.values()) if (!naPartida.has(c.j) && c.luzLigada !== false) { enviarCelular(c.j, { t: 'luz', on: false }); c.luzLigada = false; }
+    for (const jog of jogadores) if (jog.tipo === 'celular') cel(jog.j).luzLigada = true;
+  }
+
+  function desenharCamera(cv, comMascara) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (!cam.ligada) {
+      g.save(); g.scale(-1, 1); g.fillStyle = '#9aa0a8'; g.font = `${Math.round(W / 26)}px system-ui`; g.textAlign = 'center';
+      g.fillText(cam.erro ? 'Câmera: ' + cam.erro : 'Câmera desligada', -W / 2, H / 2); g.restore();
+      return;
+    }
+    g.drawImage(cam.video, 0, 0, W, H);
+    const ex = W / CAM_W, ey = H / CAM_H;
+    if (comMascara) {
+      const img = g.getImageData(0, 0, W, H), d = img.data;
+      for (let k = 0; k < 2; k++) {
+        const m = cam.mask[k], cor = k === 0 ? [255, 0, 255] : [0, 255, 255];
+        for (let i = 0; i < m.length; i++) if (m[i]) {
+          const x = (i % CAM_W) * ex | 0, y = ((i / CAM_W) | 0) * ey | 0, p = (y * W + x) * 4;
+          d[p] = cor[0]; d[p + 1] = cor[1]; d[p + 2] = cor[2];
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+    cam.rast.forEach((r, k) => {
+      if (!r.ok) return;
+      g.strokeStyle = k === 0 ? '#ff5aff' : '#5affff'; g.lineWidth = Math.max(2, W / 200);
+      g.beginPath(); g.arc(r.u * ex, r.v * ey, Math.max(10, r.S * 2.2 * ex), 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(r.u * ex - 8, r.v * ey); g.lineTo(r.u * ex + 8, r.v * ey); g.moveTo(r.u * ex, r.v * ey - 8); g.lineTo(r.u * ex, r.v * ey + 8); g.stroke();
+    });
+  }
+  function infoCamera() {
+    if (!cam.ligada) return `<span class="ruim">⚠ ${cam.erro || 'Câmera desligada'}.</span>`;
+    const linhas = [`Webcam: ${cam.fps} quadros/s`];
+    for (let k = 0; k < 2; k++) {
+      const jog = jogadores[k], r = cam.rast[k], cor = CORES_LUZ[k].nome;
+      if (jog.tipo !== 'celular') { linhas.push(`Lado ${k + 1} (${cor}): sem celular`); continue; }
+      linhas.push(r.ok
+        ? `<span class="ok">✓ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) achado</span> · distância ≈ ${(r.pos[2]).toFixed(1).replace('.', ',')} m`
+        : `<span class="ruim">✗ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) não achado</span>: a tela do celular está ${cor} e virada para a câmera?`);
+    }
+    return linhas.join('<br>');
+  }
+  function abrirTesteCamera() {
+    if (jogo.tela !== 'menu') return;
+    jogo.tela = 'camera';
+    $('camTela').classList.remove('oculto'); $('menu').classList.add('oculto');
+    if (!cam.ligada) { CONF.camera = 1; salvarConf(); ligarCamera(); }
+    atualizarLuzes(true);
+  }
+  function fecharTesteCamera() { $('camTela').classList.add('oculto'); voltarMenu(); }
 
   // ======================= Trajetorias =======================
   function trajetoria(p0, alvo, T, gEf) {
@@ -806,6 +1009,14 @@
           const o = maoCalibrada(c);
           jog.mao.copy(jog.ombro).add(V3(s * o[0], o[1], -s * o[2]));
         } else jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
+        // webcam: o deslocamento real do celular desde o "pronto" move a mao (e o corpo acompanha)
+        jog.deslCorpo = V3();
+        if (camAtiva(jog)) {
+          const [dr, du, df] = cam.rast[jog.lado].off;
+          jog.mao.add(V3(s * dr, du, -s * df));
+          jog.deslCorpo.set(s * dr * 0.7, 0, -s * df * 0.7);
+          jog.ombro.add(jog.deslCorpo);
+        }
         const cima = mul3v(D, [0, 1, 0]);
         jog.lamina.copy(jog.mao).addScaledVector(cima, LAMINA);
         // ajuda na altura: o braco desce/sobe um pouco em direcao a altura em que a bola vai chegar
@@ -821,6 +1032,7 @@
         const w = mul3v(A, c.w);                                                   // giro no mundo do jogo (rad/s)
         const braco = jog.lamina.clone().sub(jog.ombro);
         jog.velLamina.copy(w.clone().cross(braco)).add(V3(corpo.vx, 0, corpo.vz));
+        if (camAtiva(jog)) jog.velLamina.add(cam.rast[jog.lado].velJogo);
         jog.rotacao = D;
       } else {
         // raquete automatica (computador, teclado ou modo automatico)
@@ -871,6 +1083,7 @@
         }
       }
       av.corpo.position.set(jog.corpo.x, 0, jog.s * jog.corpo.dist);
+      if (jog.total && jog.deslCorpo) av.corpo.position.add(jog.deslCorpo);
       // braco do ombro ate a mao
       const dir = jog.mao.clone().sub(jog.ombro), len = Math.max(0.05, dir.length());
       av.braco.position.copy(jog.ombro).addScaledVector(dir, 0.5);
@@ -925,6 +1138,8 @@
     $('linhaAjuda').style.display = CONF.controle === 'total' ? '' : 'none';
     $('linhaTela').style.display = doisHumanos ? '' : 'none';
     const marcar = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('sel', b.dataset[attr] === String(val)));
+    marcar('camera', CONF.camera); marcar('ganho', CONF.ganho);
+    $('linhaCamera').style.display = CONF.controle === 'total' ? '' : 'none';
     marcar('nivel', CONF.nivel); marcar('pontos', CONF.alvoPontos); marcar('controle', CONF.controle); marcar('ajuda', CONF.ajuda); marcar('tela', CONF.tela);
     $('comoJogar').innerHTML = COMO[CONF.controle] + '<br>Sem celular: <b>Enter</b> entra, <b>Espaço</b> rebate, <b>← →</b> miram · <b>C</b> troca a câmera.';
     $('comecar').disabled = !jogadores.some(j => j.tipo === 'celular' || j.tipo === 'teclado');
@@ -975,6 +1190,10 @@
   opcao('controle', v => CONF.controle = v);
   opcao('ajuda', v => CONF.ajuda = +v);
   opcao('tela', v => CONF.tela = v);
+  opcao('camera', v => { CONF.camera = +v; if (CONF.camera) ligarCamera(); else desligarCamera(); });
+  opcao('ganho', v => CONF.ganho = +v);
+  $('abrirCam').addEventListener('click', abrirTesteCamera);
+  $('fecharCam').addEventListener('click', fecharTesteCamera);
   $('comecar').addEventListener('click', comecar);
   $('trocar').addEventListener('click', () => {
     const [a, b] = jogadores;
@@ -989,6 +1208,7 @@
   function botaoCelular(j, k, v) {
     if (!v) return;
     const i = ladoDoCelular(j);
+    if (jogo.tela === 'camera') { if (k === 'BACK' || k === 'A') fecharTesteCamera(); else if (k === 'RB') centralizar(cel(j)); return; }
     if (jogo.tela === 'calib') {
       if (j !== calib.j) return;
       if (k === 'A') capturarCalib();
@@ -998,6 +1218,7 @@
     }
     if (jogo.tela === 'menu') {
       if (k === 'Y' && i >= 0) { iniciarCalib(j); return; }
+      if (k === 'X' && i >= 0) { abrirTesteCamera(); return; }
       if (k === 'A') { if (i < 0) entrar('celular', j); else comecar(); }
       else if (k === 'START' && i >= 0) comecar();
       else if (k === 'LEFT' || k === 'RIGHT') { CONF.nivel = clamp(CONF.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); salvarConf(); atualizarMenu(); }
@@ -1011,6 +1232,7 @@
   }
 
   const teclas = new Set();
+  let verPip = true;
   addEventListener('keydown', e => {
     if (e.repeat) return;
     teclas.add(e.code);
@@ -1021,6 +1243,7 @@
     } else if (e.code === 'Space' && i >= 0) { e.preventDefault(); tentarGolpe(i, 0.55, 0.2); }
     else if (e.code === 'KeyP' || e.code === 'Escape') { if (jogo.tela === 'jogo') pausar(!jogo.pausado); }
     else if (e.code === 'KeyM' && (jogo.pausado || jogo.tela === 'fimJogo')) voltarMenu();
+    else if (e.code === 'KeyV') verPip = !verPip;
     else if (e.code === 'KeyC' && jogo.tela === 'jogo') {
       const ordem = jogadores.every(j => j.tipo !== 'cpu') ? ['dividida', 'lado', 'atras'] : ['atras', 'lado'];
       jogo.camera = ordem[(ordem.indexOf(jogo.camera) + 1) % ordem.length];
@@ -1030,6 +1253,7 @@
 
   // ======================= Conexao com o servidor =======================
   let monitor = null;
+  function enviarCelular(j, msg) { if (monitor && monitor.readyState === 1) monitor.send(JSON.stringify({ t: 'paraCelular', j, msg })); }
   function vibrarCelular(j, ms) { if (monitor && monitor.readyState === 1) monitor.send(JSON.stringify({ t: 'vibrar', j, ms })); }
   function conectar() {
     monitor = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/monitor`);
@@ -1066,7 +1290,7 @@
   }
   function renderizar(agora, dt) {
     const W = innerWidth, H = innerHeight;
-    const emMenu = jogo.tela === 'menu' || jogo.tela === 'calib';
+    const emMenu = jogo.tela === 'menu' || jogo.tela === 'calib' || jogo.tela === 'camera';
     const dividida = !emMenu && jogo.camera === 'dividida';
     document.body.classList.toggle('dividida', dividida);
     renderer.setScissorTest(dividida);
@@ -1102,6 +1326,8 @@
   let anterior = performance.now();
   function quadro(agora) {
     const dt = Math.min(0.05, (agora - anterior) / 1000); anterior = agora;
+    processarCamera(agora);
+    atualizarDeslocamentos(agora, dt);
 
     if (jogo.tela === 'jogo' && !jogo.pausado) {
       jogo.tempoFase += dt;
@@ -1145,6 +1371,10 @@
     desenharJogadores();
     renderizar(agora, dt);
     if (jogo.tela === 'calib') desenharCalib();
+    if (jogo.tela === 'camera') { desenharCamera($('camVer'), true); $('camInfo').innerHTML = infoCamera(); }
+    const pip = jogo.tela === 'jogo' && CONF.camera && verPip;
+    document.body.classList.toggle('comCamera', !!pip);
+    if (pip) desenharCamera($('pip'), false);
 
     if (tMsg > 0 && tMsg < 900) { tMsg -= dt; if (tMsg <= 0) $('mensagem').classList.remove('on'); }
     for (const i of [0, 1]) if (tGolpe[i] > 0) { tGolpe[i] -= dt; if (tGolpe[i] <= 0) $('golpe' + i).classList.remove('on'); }
@@ -1154,7 +1384,8 @@
   atualizarMenu();
   conectar();
   requestAnimationFrame(quadro);
-  setInterval(() => { if (jogo.tela === 'menu') atualizarMenu(); }, 1000);
+  setInterval(() => { if (jogo.tela === 'menu') atualizarMenu(); atualizarLuzes(false); }, 1000);
+  if (CONF.camera) ligarCamera();
 })();
 </script>
 </body>
