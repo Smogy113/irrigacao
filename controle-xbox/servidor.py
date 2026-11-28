@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "2.2 (endereco do Wi-Fi primeiro)"
+VERSAO = "2.3 (posicao pela camera)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")

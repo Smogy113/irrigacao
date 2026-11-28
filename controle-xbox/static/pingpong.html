@@ -46,6 +46,10 @@
             background: var(--painel); border: 1px solid var(--borda); }
   body.dividida .rotulo { display: block; }
   #rotulo0 { left: 12px; color: var(--l1); } #rotulo1 { right: 12px; color: var(--l2); }
+  .modoPos { top: 112px; font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--painel);
+             border: 1px solid var(--borda); display: none; z-index: 3; max-width: 46vw; }
+  .modoPos.on { display: block; } .modoPos.cam { color: var(--verde); } .modoPos.giro { color: var(--amarelo); }
+  #modoPos0 { left: 12px; } #modoPos1 { right: 12px; }
 
   #menu { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 5;
           background: radial-gradient(ellipse at center, #0c0d10aa, #0c0d10f2); padding: 16px; }
@@ -99,6 +103,8 @@
 <div id="divisor" class="camada"></div>
 <div id="rotulo0" class="camada rotulo">Lado 1</div>
 <div id="rotulo1" class="camada rotulo">Lado 2</div>
+<div id="modoPos0" class="camada modoPos"></div>
+<div id="modoPos1" class="camada modoPos"></div>
 <div id="placar" class="camada">
   <div class="lado l1"><span class="saque" id="saque0"></span><span class="nome" id="nome0">Lado 1</span><span class="pts" id="pts0">0</span></div>
   <div class="meio">–</div>
@@ -587,11 +593,11 @@
       for (let i = 0, p = 0; i < CAM_W * CAM_H; i++, p += 4) {
         const R = px[p], Gc = px[p + 1], B = px[p + 2];
         const max = R > Gc ? (R > B ? R : B) : (Gc > B ? Gc : B), min = R < Gc ? (R < B ? R : B) : (Gc < B ? Gc : B), d = max - min;
-        if (max < 90 || d < 0.4 * max) continue;      // escuro demais ou pouco saturado
+        if (max < 75 || d < 0.33 * max) continue;     // escuro demais ou pouco saturado
         let h = max === R ? 60 * (Gc - B) / d : max === Gc ? 60 * ((B - R) / d + 2) : 60 * ((R - Gc) / d + 4);
         if (h < 0) h += 360;
         let dh = Math.abs(h - h0); if (dh > 180) dh = 360 - dh;
-        if (dh > 28) continue;
+        if (dh > 30) continue;
         mask[i] = 1;
         const x = i % CAM_W, y = (i / CAM_W) | 0;
         grade[((y / ch) | 0) * GX + ((x / cw) | 0)]++;
@@ -645,6 +651,16 @@
     }
   }
   const camAtiva = jog => jog.total && rastreando(jog.lado) && cam.rast[jog.lado].ref;
+  // texto que diz, durante o jogo, de onde vem a posicao da raquete de cada jogador
+  function textoPosicao(jog) {
+    if (!jog.total) return null;
+    const r = cam.rast[jog.lado], cor = CORES_LUZ[jog.lado].nome;
+    if (!CONF.camera) return ['giro', '🌀 Posição pelo giroscópio · webcam desligada (menu → Webcam)'];
+    if (!cam.ligada) return ['giro', '🌀 Giroscópio · webcam: ' + (cam.erro || 'abrindo…')];
+    if (!r.ok || performance.now() - r.visto > 300) return ['giro', `🌀 Giroscópio · a câmera não vê o celular (tela ${cor} virada para ela?)`];
+    if (!r.ref) return ['giro', '📷 Câmera vendo o celular · aperte ◎ na posição de pronto'];
+    return ['cam', '📷 Posição pela câmera ✓'];
+  }
 
   // liga/desliga a "luz" (tela colorida) dos celulares que estao jogando
   let contLuz = 0;
@@ -1010,11 +1026,17 @@
           jog.mao.copy(jog.ombro).add(V3(s * o[0], o[1], -s * o[2]));
         } else jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
         // webcam: o deslocamento real do celular desde o "pronto" move a mao (e o corpo acompanha)
+        // Com a camera vendo o celular, a POSICAO vem so da camera (o giroscopio cuida so da inclinacao).
+        // Se a camera perde o celular, volta suavemente para a posicao estimada pelo giroscopio.
         jog.deslCorpo = V3();
-        if (camAtiva(jog)) {
-          const [dr, du, df] = cam.rast[jog.lado].off;
-          jog.mao.add(V3(s * dr, du, -s * df));
-          jog.deslCorpo.set(s * dr * 0.7, 0, -s * df * 0.7);
+        const rc = cam.rast[jog.lado];
+        const vendo = camAtiva(jog) && rc.ok && performance.now() - rc.visto < 300;
+        jog.pesoCam = lerp(jog.pesoCam || 0, vendo ? 1 : 0, Math.min(1, dt * (vendo ? 6 : 3)));
+        if (camAtiva(jog) && jog.pesoCam > 0.001) {
+          const [dr, du, df] = rc.off, pronto = c.calib ? c.calib.P[0] : POSES[0].p;   // [direita, cima, frente]
+          const maoCam = jog.ombro.clone().add(V3(s * (pronto[0] + dr), pronto[1] + du, -s * (pronto[2] + df)));
+          jog.mao.lerp(maoCam, jog.pesoCam);
+          jog.deslCorpo.set(s * dr * 0.7 * jog.pesoCam, 0, -s * df * 0.7 * jog.pesoCam);
           jog.ombro.add(jog.deslCorpo);
         }
         const cima = mul3v(D, [0, 1, 0]);
@@ -1030,9 +1052,10 @@
         jog.mao.y += jog.ajusteY; jog.lamina.y += jog.ajusteY;
         jog.normal.copy(mul3v(D, [0, 0, -s])).normalize();
         const w = mul3v(A, c.w);                                                   // giro no mundo do jogo (rad/s)
-        const braco = jog.lamina.clone().sub(jog.ombro);
+        // com a camera, o giro do celular so mexe a raquete em volta do pulso; o resto vem do movimento real
+        const braco = jog.lamina.clone().sub(jog.ombro).multiplyScalar(1 - 0.6 * (jog.pesoCam || 0));
         jog.velLamina.copy(w.clone().cross(braco)).add(V3(corpo.vx, 0, corpo.vz));
-        if (camAtiva(jog)) jog.velLamina.add(cam.rast[jog.lado].velJogo);
+        if (jog.pesoCam) jog.velLamina.addScaledVector(rc.velJogo, jog.pesoCam);
         jog.rotacao = D;
       } else {
         // raquete automatica (computador, teclado ou modo automatico)
@@ -1371,6 +1394,11 @@
     desenharJogadores();
     renderizar(agora, dt);
     if (jogo.tela === 'calib') desenharCalib();
+    for (const i of [0, 1]) {
+      const t = jogo.tela === 'jogo' ? textoPosicao(jogadores[i]) : null, el = $('modoPos' + i);
+      el.classList.toggle('on', !!t);
+      if (t) { el.className = 'camada modoPos on ' + t[0]; if (el.textContent !== t[1]) el.textContent = t[1]; }
+    }
     if (jogo.tela === 'camera') { desenharCamera($('camVer'), true); $('camInfo').innerHTML = infoCamera(); }
     const pip = jogo.tela === 'jogo' && CONF.camera && verPip;
     document.body.classList.toggle('comCamera', !!pip);
