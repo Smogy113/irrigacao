@@ -241,7 +241,7 @@
         <button data-v="0.03">Mínima</button><button data-v="0.08">Normal</button><button data-v="0.15">Grande</button></div></div>
     <div class="linha"><span>Movimento (giroscópio)</span>
       <div class="opcoes"><button id="abrirRaquete">🏓 Modo Raquete (Wii Remote)</button></div>
-      <small>Jogo de tênis de mesa: abra <b>http://localhost:8000/jogo</b> no PC. Também funciona no Dolphin (Wii).</small></div>
+      <small>Jogo de tênis de mesa: abra <b>http://localhost:8642/jogo</b> no PC. Também funciona no Dolphin (Wii).</small></div>
     <div class="linha"><span>Giroscópio também no modo controle</span>
       <div class="opcoes" data-cfg="mov">
         <button data-v="0">Desligado</button><button data-v="1">Ligado</button></div>
@@ -275,7 +275,7 @@
       <li>Vai aparecer “Sua conexão não é particular”: é normal (o certificado é do seu próprio PC).</li>
       <li>Toque em <b>Avançado</b> → <b>Continuar para o site</b>.</li>
     </ol>
-    <p style="opacity:.7">Pelo cabo USB (<b>http://localhost:8000</b>) funciona direto, sem isso.</p>
+    <p style="opacity:.7">Pelo cabo USB (<b>http://localhost:8642</b>) funciona direto, sem isso.</p>
     <button class="ui" id="fecharAviso" style="width:100%">Fechar</button>
   </div>
 </div>
@@ -746,7 +746,7 @@
   function mostrarAvisoHttps() {
     const caixa = document.getElementById('linksHttps');
     caixa.innerHTML = '';
-    const lista = linksHttps.length ? linksHttps : [`https://${location.hostname}:8443`];
+    const lista = linksHttps.length ? linksHttps : [`https://${location.hostname}:8643`];
     for (const l of lista) {
       const a = document.createElement('a');
       a.href = l + '/#raquete'; a.textContent = l;

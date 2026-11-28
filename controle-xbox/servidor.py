@@ -15,9 +15,9 @@ from aiohttp import web, WSMsgType
 import certificado
 import dsu
 
-VERSAO = "1.6 (jogo de tenis de mesa)"
-PORTA = int(os.environ.get("PORTA", "8000"))
-PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
+VERSAO = "1.7 (porta 8642)"
+PORTA = int(os.environ.get("PORTA", "8642"))
+PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8643"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 try:
