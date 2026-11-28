@@ -33,6 +33,35 @@ Cada celular conectado cria **um controle separado** (Jogador 1, 2, 3, 4…).
 
 Pronto! Cada amigo faz o mesmo e vira o próximo jogador.
 
+## Outras formas de conectar (sem o Wi-Fi de casa)
+
+### 🔌 Cabo USB (Android), com o menor atraso
+1. No celular, ative as **Opções do desenvolvedor**: *Configurações → Sobre o telefone →*
+   toque 7 vezes em **Número da versão**. Depois ative **Depuração USB**.
+2. Baixe o [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)
+   e extraia a pasta `platform-tools` **dentro da pasta `controle-xbox`**.
+3. Ligue o celular no PC pelo cabo e aceite *"Permitir depuração USB"*.
+4. Deixe o `iniciar.bat` rodando e dê dois cliques em **`conectar_usb.bat`**.
+5. No celular, abra **`http://localhost:8000`**.
+
+Funciona com vários celulares ao mesmo tempo (um cabo cada). Rode o
+`conectar_usb.bat` de novo sempre que reconectar um cabo.
+
+> Alternativa sem depuração: **Ancoragem USB** (*Configurações → Rede → Ponto de acesso → Ancoragem USB*).
+> O PC ganha um IP novo, que aparece em "Outros endereços" no terminal. Desligue os dados
+> móveis para o PC não usar sua internet do celular. No iPhone: *Acesso Pessoal* pelo cabo.
+
+### 📶 PC como roteador (hotspot do Windows)
+Precisa de um PC com placa Wi-Fi.
+1. *Configurações → Rede e Internet → Hotspot Móvel*: ative e veja nome e senha.
+2. Os celulares conectam nessa rede.
+3. Abra **`http://192.168.137.1:8000`** (endereço padrão do hotspot do Windows).
+4. Se não abrir, no Firewall permita o Python também em **redes públicas**.
+
+### 📱 Hotspot de um celular
+O PC e os outros celulares conectam no hotspot de um dos celulares. Use o endereço
+que o terminal mostrar.
+
 ## Recursos
 
 - Todos os botões: A B X Y, LB RB, LT RT, D-pad (com diagonais), dois analógicos,

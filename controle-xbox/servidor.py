@@ -211,6 +211,18 @@ def ip_local():
         s.close()
 
 
+def todos_ips():
+    ips = [ip_local()]
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip not in ips:
+                ips.append(ip)
+    except OSError:
+        pass
+    return [ip for ip in ips if not ip.startswith("127.")] or ["127.0.0.1"]
+
+
 def mostrar_qr(url):
     try:
         import qrcode
@@ -228,7 +240,8 @@ def main():
     app.router.add_get("/ws", ws_handler)
     app.router.add_static("/static", PASTA_STATIC)
 
-    url = f"http://{ip_local()}:{PORTA}"
+    ips = todos_ips()
+    url = f"http://{ips[0]}:{PORTA}"
     print("=" * 56)
     print("  CONTROLE XBOX 360 PELO CELULAR")
     print("=" * 56)
@@ -240,6 +253,12 @@ def main():
         print("-" * 56)
     print("  Conecte o celular no MESMO Wi-Fi do PC e abra:")
     print(f"\n      {url}\n")
+    if len(ips) > 1:
+        print("  Outros enderecos deste PC (cabo USB, hotspot, outra rede):")
+        for ip in ips[1:]:
+            print(f"      http://{ip}:{PORTA}")
+        print()
+    print(f"  Via cabo USB com conectar_usb.bat: http://localhost:{PORTA}\n")
     mostrar_qr(url)
     print("  Cada celular conectado = 1 controle. Ctrl+C para sair.")
     print("=" * 56)
