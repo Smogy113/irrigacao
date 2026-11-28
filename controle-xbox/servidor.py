@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "2.4 (raquete pela camera, sem giroscopio)"
+VERSAO = "3.0 (marcador ArUco + zona morta)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -149,9 +149,12 @@ async def monitor_handler(request):
                 alvo = vagas.get(d.get("j"))
                 msg_cel = d.get("msg")
                 if alvo is not None and not alvo.closed and isinstance(msg_cel, dict) and msg_cel.get("t") in ("luz",):
-                    cor = str(msg_cel.get("cor", ""))[:16]
                     try:
-                        await alvo.send_json({"t": "luz", "on": bool(msg_cel.get("on")), "cor": cor})
+                        marcador = int(msg_cel.get("id", 1))
+                    except (TypeError, ValueError):
+                        marcador = 1
+                    try:
+                        await alvo.send_json({"t": "luz", "on": bool(msg_cel.get("on")), "id": max(0, min(999, marcador))})
                     except Exception:
                         pass
                 continue

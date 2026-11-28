@@ -95,21 +95,24 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
 
 **Dois modos de controle** (escolha no menu do jogo):
 
-📷 **Câmera** (padrão, estilo PlayStation Move), **sem giroscópio**:
-- Precisa de uma **webcam** no PC, em cima ou embaixo da TV, olhando para vocês.
-- A tela do celular vira uma **luz colorida** (Lado 1 = magenta, Lado 2 = ciano) com uma
-  **bolinha amarela no topo**. Brilho no máximo.
-- **Posição:** a webcam acha a tela; mover o celular move a raquete, e dá para **andar pela sala**.
-- **Inclinação:** vem da imagem da tela. Girar como volante inclina a raquete (a bolinha amarela mostra
-  o topo); inclinar para frente/trás ou virar para o lado "achata" a tela na imagem e a raquete inclina junto.
-  A câmera não distingue o *sentido* dessas viradas, então frente/trás usa a gravidade (acelerômetro,
-  que não acumula erro) e a virada para o lado aponta a raquete para o centro da mesa.
-- **Força:** vem da velocidade real do seu movimento.
-- Antes de jogar: **Testar câmera** (ou **2** no celular), fique na posição de pronto com a
-  **tela de frente para a câmera** e aperte **◎**. A seta amarela e a linha branca mostram a leitura.
-- **Ajuda na mira:** Nenhuma, Média ou Alta. Bater antes de quicar do seu lado é ponto do adversário.
-- **2 jogadores = tela dividida**, cada um vê por cima do próprio ombro.
-- Dicas: evite objetos **magenta, ciano ou amarelo** no fundo e luz forte atrás de vocês.
+🎯 **Câmera com marcador** (padrão) — **só a câmera, nenhum sensor do celular**:
+- Precisa de uma **webcam** no PC (de preferência 1080p), em cima ou embaixo da TV, olhando para vocês.
+- O celular entra pelo controle normal (aperte **A**) — **não precisa do Modo Raquete nem do endereço https**.
+  Ao ligar a câmera, a tela do celular mostra um **marcador de movimento** (um tipo de QR code, padrão ArUco):
+  nº 1 para o Lado 1, nº 2 para o Lado 2. **Brilho no máximo.**
+- A webcam acha os **4 cantos** do marcador e calcula, só pela imagem, **onde o celular está** (lados, altura,
+  distância) e **como está inclinado** (giro tipo volante e inclinação da face).
+- **Força da batida:** a velocidade real do movimento, medida entre os quadros da webcam.
+- **Antes de jogar:** menu → **📷 Testar câmera** (ou **2** no celular). Fique na posição de pronto com a
+  **tela de frente para a câmera** e aperte **◎**.
+- **🎯 Zona morta:** na mesma tela, segure o celular **parado** e clique **📏 Calibrar automaticamente**
+  (ou **1** no celular): o jogo mede o tremor da câmera em cada eixo e ajusta sozinho. Dá para ajustar na mão:
+  lados/altura, profundidade, inclinação da face e giro. Os dois círculos mostram a leitura ao vivo, como
+  num teste de zona morta de analógico.
+- **Limite físico:** um marcador pequeno visto de longe parece igual inclinado para um lado ou para o outro.
+  Quando a câmera não consegue diferenciar, a face da raquete é virada para o **centro da mesa**.
+  Ficar **mais perto** da câmera (1 a 1,5 m) e webcam de **resolução maior** deixam tudo mais preciso.
+- **Ajuda na mira:** Nenhuma, Média ou Alta. **2 jogadores = tela dividida.**
 
 🤖 **Automático** (mais fácil):
 - A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.

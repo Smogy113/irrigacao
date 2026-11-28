@@ -186,9 +186,11 @@
   #luz { display: none; position: fixed; inset: 0; z-index: 15; flex-direction: column; justify-content: space-between;
          align-items: center; padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 10px); }
   #luz.on { display: flex; }
-  /* bolinha amarela = "topo" da tela: a webcam usa para saber a inclinacao do celular */
-  #luz .marca { position: absolute; left: 50%; top: 16%; width: 34vw; height: 34vw; margin-left: -17vw;
-                border-radius: 50%; background: #ffff00; pointer-events: none; }
+  /* marcador ArUco: a webcam acha os 4 cantos e calcula posicao e inclinacao so pela imagem */
+  #luz { background: #fff; }
+  #luz .marca { width: min(94vw, 62vh); height: min(94vw, 62vh); pointer-events: none; }
+  #luz .marca svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+  #luz .rotuloMarca { font-size: 14px; font-weight: 700; color: #111; }
   #luz .aviso { font-size: 12px; color: #000; background: #ffffffaa; padding: 4px 10px; border-radius: 99px; text-align: center; }
   #luz .barra { display: flex; gap: 10px; }
   #luz .btn { position: relative; width: 22vw; height: 9vh; border-radius: 3vh; font-size: 2.6vh;
@@ -287,7 +289,8 @@
 </div>
 <div id="luz">
   <div class="aviso">📷 Tela de frente para a câmera · brilho no máximo · ◎ no "pronto"</div>
-  <div class="marca"></div>
+  <div class="rotuloMarca" id="rotuloMarca">🎯 Marcador de movimento</div>
+  <div class="marca" id="marca"></div>
   <button class="ui fechar" id="luzFechar" title="Esconder a luz">✕</button>
   <div class="barra"><div class="btn" data-f="Y">2</div><div class="btn" data-f="RB">◎</div><div class="btn" data-f="A">A</div><div class="btn" data-f="START">+</div></div>
 </div>
@@ -322,6 +325,9 @@
 <label id="ios-haptic"><input type="checkbox" switch></label>
 <div id="girar">↻<br>Gire o celular para a horizontal</div>
 
+<script src="/static/vendor/aruco/cv.js"></script>
+<script src="/static/vendor/aruco/aruco.js"></script>
+<script src="/static/vendor/aruco/aruco_4x4_1000.js"></script>
 <script>
 (() => {
   // ---------------- Ajustes (salvos no celular) ----------------
@@ -390,7 +396,7 @@
         nomeJogador = `<b>Jogador ${d.jogador}</b>${d.teste ? ' (teste)' : ''}`;
         mostrarStatus(); acenderLuz(d.jogador - 1);
       } else if (d.t === 'luz') {            // o jogo pediu para a tela virar um marcador colorido
-        mudarLuz(!!d.on, d.cor);
+        mudarLuz(!!d.on, d.id);
       } else if (d.t === 'toque') {          // o jogo pediu um "toque" (ex.: bola na raquete)
         if (+cfg.tatil > 0) vibrar(d.ms);
       } else if (d.t === 'vib') {
@@ -539,9 +545,17 @@
   // ---------------- Modo Luz (marcador para a webcam) ----------------
   const luzEl = document.getElementById('luz');
   let luzEscondida = false;
-  function mudarLuz(on, cor) {
+  let marcadorAtual = null;
+  function mudarLuz(on, id) {
     if (!on) luzEscondida = false;
-    if (/^#[0-9a-fA-F]{6}$/.test(cor || '')) luzEl.style.background = cor;
+    // desenha o marcador ArUco (mesmo dicionario que o PC usa para achar o celular)
+    if (on && id != null && id !== marcadorAtual && window.AR) {
+      try {
+        document.getElementById('marca').innerHTML = new AR.Dictionary('ARUCO_4X4_1000').generateSVG(id);
+        document.getElementById('rotuloMarca').textContent = `🎯 Marcador de movimento nº ${id}`;
+        marcadorAtual = id;
+      } catch (_) {}
+    }
     const mostrar = on && !luzEscondida;
     if (mostrar !== luzEl.classList.contains('on')) { soltarTudoLuz(); luzEl.classList.toggle('on', mostrar); }
   }
