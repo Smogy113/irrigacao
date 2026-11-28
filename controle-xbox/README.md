@@ -22,7 +22,7 @@ Cada celular conectado cria **um controle separado** (Jogador 1, 2, 3, 4…).
    - Na primeira vez ele instala as dependências. O `vgamepad` abre o instalador
      do **ViGEmBus** (o driver do controle virtual): aceite e conclua.
    - Se o Windows Firewall perguntar, **permita o Python em redes privadas**.
-3. O terminal mostra um endereço (ex.: `http://192.168.0.10:8642`) e um QR Code.
+3. O terminal mostra um endereço (ex.: `http://192.168.0.10:8000`) e um QR Code.
 
 ## No celular
 
@@ -42,7 +42,7 @@ Pronto! Cada amigo faz o mesmo e vira o próximo jogador.
    e extraia a pasta `platform-tools` **dentro da pasta `controle-xbox`**.
 3. Ligue o celular no PC pelo cabo e aceite *"Permitir depuração USB"*.
 4. Deixe o `iniciar.bat` rodando e dê dois cliques em **`conectar_usb.bat`**.
-5. No celular, abra **`http://localhost:8642`**.
+5. No celular, abra **`http://localhost:8000`**.
 
 Funciona com vários celulares ao mesmo tempo (um cabo cada). Rode o
 `conectar_usb.bat` de novo sempre que reconectar um cabo.
@@ -55,7 +55,7 @@ Funciona com vários celulares ao mesmo tempo (um cabo cada). Rode o
 Precisa de um PC com placa Wi-Fi.
 1. *Configurações → Rede e Internet → Hotspot Móvel*: ative e veja nome e senha.
 2. Os celulares conectam nessa rede.
-3. Abra **`http://192.168.137.1:8642`** (endereço padrão do hotspot do Windows).
+3. Abra **`http://192.168.137.1:8000`** (endereço padrão do hotspot do Windows).
 4. Se não abrir, no Firewall permita o Python também em **redes públicas**.
 
 ### 📱 Hotspot de um celular
@@ -87,7 +87,7 @@ que o terminal mostrar.
 Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares como raquete.
 **Não precisa de emulador.**
 
-1. Rode o `iniciar.bat` e abra no PC: **http://localhost:8642/jogo** (coloque na TV, tela cheia com F11).
+1. Rode o `iniciar.bat` e abra no PC: **http://localhost:8000/jogo** (coloque na TV, tela cheia com F11).
 2. Cada celular entra no **🏓 Modo Raquete** (veja abaixo como abrir o endereço https).
 3. No celular, aperte **A** para entrar no jogo. O 1º celular é o Lado 1, o 2º é o Lado 2.
    Sozinho, você joga contra o **computador** (Fácil, Normal ou Difícil).
@@ -103,7 +103,7 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
 - Regras de verdade: saque quica dos dois lados, rede, fora, 2 saques para cada um, 11 pontos com 2 de vantagem.
 - Sem celular: **Enter** entra, **Espaço** rebate e **← →** miram.
 
-**Testar o giroscópio:** abra **http://localhost:8642/teste** no PC. Ela mostra o celular se mexendo
+**Testar o giroscópio:** abra **http://localhost:8000/teste** no PC. Ela mostra o celular se mexendo
 em 3D, as leituras por segundo, os botões e se o Dolphin está recebendo o movimento.
 
 ## 🏓 Modo Raquete: jogar com movimento como no Wii / Switch
@@ -115,10 +115,10 @@ Também funciona em outros emuladores que aceitam movimento "DSU / CemuHook"
 
 ### 1. Abrir o modo no celular
 O navegador só libera o giroscópio em **conexão segura**, então:
-- **Pelo Wi-Fi:** abra o endereço **https://…:8643** que aparece no terminal do PC.
+- **Pelo Wi-Fi:** abra o endereço **https://…:8443** que aparece no terminal do PC.
   Vai aparecer "Sua conexão não é particular": é o certificado do seu próprio PC.
   Toque em **Avançado → Continuar**. Isso só é preciso uma vez por celular.
-- **Pelo cabo USB:** `http://localhost:8642` funciona direto.
+- **Pelo cabo USB:** `http://localhost:8000` funciona direto.
 
 Depois toque em **⚙ Ajustes → 🏓 Modo Raquete**. No iPhone, permita "Movimento e orientação".
 Toque em **⚖ Calibrar** com o celular deitado na mesa, tela para cima e parado.
@@ -167,7 +167,7 @@ O programa já faz por conta própria:
 - **Modo baixa latência**: manda um pacote minúsculo a cada 30ms para o Wi-Fi do
   celular não "cochilar". A economia de energia do Wi-Fi é a maior causa de atraso.
 - No Windows, roda com **prioridade alta** e relógio do sistema em 1ms.
-- Pelo cabo (`http://localhost:8642`), o celular lê o toque direto do sensor
+- Pelo cabo (`http://localhost:8000`), o celular lê o toque direto do sensor
   (`pointerrawupdate`), sem esperar a tela atualizar.
 
 O que **você** pode fazer, do melhor para o pior:
@@ -186,7 +186,7 @@ O número em **ms** no topo do controle é o tempo de ida e volta: abaixo de 20m
 | Celular não abre a página | Mesmo Wi-Fi? Liberou o Python no Firewall? Redes de visitante/"isolamento de clientes" bloqueiam. |
 | Aparece "(teste)" no celular | O `vgamepad`/ViGEmBus não foi instalado. Rode `pip install vgamepad` e reinicie o PC. |
 | Jogo não reconhece o 5º jogador | XInput só aceita **4 controles**. |
-| Modo raquete pede "endereço seguro" | Abra o https://…:8643 do terminal (ou use o cabo USB). |
+| Modo raquete pede "endereço seguro" | Abra o https://…:8443 do terminal (ou use o cabo USB). |
 | Dolphin não mostra o "DSUClient" | Confira Fontes de Entrada Alternativas: Ativar, 127.0.0.1, porta 26760. Deixe o celular no modo raquete. |
 | Movimento invertido ou "puxando" para um lado | Toque em ⚖ Calibrar com o celular deitado e parado. |
 | Atraso | Use Wi-Fi 5 GHz e deixe o PC no cabo, se possível. |

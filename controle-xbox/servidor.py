@@ -14,10 +14,11 @@ from aiohttp import web, WSMsgType
 
 import certificado
 import dsu
+import porta
 
-VERSAO = "1.7 (porta 8642)"
-PORTA = int(os.environ.get("PORTA", "8642"))
-PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8643"))
+VERSAO = "1.8 (corrige 404 do localhost)"
+PORTA = int(os.environ.get("PORTA", "8000"))
+PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 try:
@@ -401,20 +402,30 @@ async def iniciar():
     try:
         await web.TCPSite(runner, "0.0.0.0", PORTA).start()
     except OSError:
-        print("=" * 60)
-        print(f"  ! A porta {PORTA} ja esta em uso.")
-        print("    Provavelmente uma versao ANTIGA do controle ainda esta aberta.")
-        print("    Feche todas as janelas pretas do controle (ou reinicie o PC)")
-        print("    e abra o iniciar.bat de novo.")
-        print("=" * 60)
+        porta.verificar(PORTA)   # explica quem esta usando a porta
         await runner.cleanup()
         return
+    # Tambem no IPv6: no Windows o "localhost" tenta o IPv6 (::1) primeiro.
+    # Sem isso, outro programa nessa porta podia responder no lugar do controle (erro 404).
+    sem_ipv6 = None
+    try:
+        await web.TCPSite(runner, "::", PORTA).start()
+    except OSError as erro:
+        sem_ipv6 = erro
+    local = "localhost" if sem_ipv6 is None else "127.0.0.1"
 
     ips = todos_ips()
     ctx, erro_https = certificado.contexto_ssl(ips)
     if ctx:
-        await web.TCPSite(runner, "0.0.0.0", PORTA_HTTPS, ssl_context=ctx).start()
-        links_https.extend(f"https://{ip}:{PORTA_HTTPS}" for ip in ips)
+        try:
+            await web.TCPSite(runner, "0.0.0.0", PORTA_HTTPS, ssl_context=ctx).start()
+            links_https.extend(f"https://{ip}:{PORTA_HTTPS}" for ip in ips)
+            try:
+                await web.TCPSite(runner, "::", PORTA_HTTPS, ssl_context=ctx).start()
+            except OSError:
+                pass
+        except OSError:
+            ctx, erro_https = None, f"a porta {PORTA_HTTPS} ja esta em uso por outro programa"
 
     erro_dsu = None
     try:
@@ -440,6 +451,9 @@ async def iniciar():
             print(f"      http://{ip}:{PORTA}")
         print()
     print(f"  Via cabo USB com conectar_usb.bat: http://localhost:{PORTA}\n")
+    if sem_ipv6 is not None:
+        print(f"  ! Nao consegui abrir no IPv6 ({sem_ipv6}).")
+        print(f"    No PC use http://127.0.0.1:{PORTA} em vez de localhost.\n")
     mostrar_qr(url)
     print("-" * 60)
     print("  MODO RAQUETE / GIROSCOPIO (Dolphin, emuladores de Switch):")
@@ -453,8 +467,8 @@ async def iniciar():
         print(f"    ! Servidor de movimento (DSU) nao iniciou: {erro_dsu}")
     else:
         print(f"    Emulador -> servidor DSU {dsu.HOST_DSU}:{dsu.PORTA_DSU} (Jogador N = slot N-1)")
-    print(f"  JOGO de tenis de mesa (abra no PC): http://localhost:{PORTA}/jogo")
-    print(f"  Testar o movimento no PC: http://localhost:{PORTA}/teste")
+    print(f"  JOGO de tenis de mesa (abra no PC): http://{local}:{PORTA}/jogo")
+    print(f"  Testar o movimento no PC: http://{local}:{PORTA}/teste")
     print("-" * 60)
     print("  Cada celular conectado = 1 controle. Ctrl+C para sair.")
     print("=" * 60)
@@ -462,6 +476,8 @@ async def iniciar():
 
 
 def main():
+    if not porta.verificar(PORTA):
+        return
     try:
         asyncio.run(iniciar())
     except KeyboardInterrupt:

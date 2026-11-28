@@ -15,13 +15,13 @@ adb start-server >nul
 set ACHOU=0
 for /f "skip=1 tokens=1,2" %%a in ('adb devices') do (
   if "%%b"=="device" (
-    adb -s %%a reverse tcp:8642 tcp:8642 >nul && echo Celular %%a conectado pelo cabo!
+    adb -s %%a reverse tcp:8000 tcp:8000 >nul && echo Celular %%a conectado pelo cabo!
     set ACHOU=1
   )
   if "%%b"=="unauthorized" echo Celular %%a: aceite "Permitir depuracao USB" na tela do celular e rode de novo.
 )
 if "%ACHOU%"=="0" echo Nenhum celular encontrado. Ative a Depuracao USB e conecte o cabo.
 echo.
-echo No navegador do celular abra:  http://localhost:8642
+echo No navegador do celular abra:  http://localhost:8000
 echo (deixe o iniciar.bat rodando em outra janela)
 pause
