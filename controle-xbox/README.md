@@ -73,6 +73,11 @@ que o terminal mostrar.
   ticks ao deslizar no D-pad.
 - **Vibração do jogo (rumble)**: quando o jogo vibra o controle, o celular vibra,
   com intensidade simulada por pulsos. Funciona no Android; no iPhone (iOS 18+) só o clique tátil.
+- **Editor de botões** (⚙ Ajustes → ✎ Mover, redimensionar e remapear):
+  - **arraste** qualquer botão, analógico ou o D-pad para outro lugar;
+  - **toque** nele para mudar o **tamanho** (50% a 200%), **esconder** ou **remapear**
+    (ex.: fazer o botão B apertar X, ou trocar os analógicos de lado);
+  - **Salvar** guarda no celular. Cada amigo tem o próprio layout. **↺ Padrão** volta ao original.
 - **Modo baixa latência** (ligado por padrão) e zona morta ajustável dos analógicos.
 - Luz do jogador e latência (ms) aparecem no topo.
 - Reconecta sozinho se o Wi-Fi cair; ao sair, o controle é solto (nada fica "preso").
@@ -82,6 +87,11 @@ que o terminal mostrar.
 O programa já faz por conta própria:
 - Envia cada comando **na hora**, sem esperar o próximo quadro da tela e sem
   compressão (TCP_NODELAY).
+- **Editor de botões** (⚙ Ajustes → ✎ Mover, redimensionar e remapear):
+  - **arraste** qualquer botão, analógico ou o D-pad para outro lugar;
+  - **toque** nele para mudar o **tamanho** (50% a 200%), **esconder** ou **remapear**
+    (ex.: fazer o botão B apertar X, ou trocar os analógicos de lado);
+  - **Salvar** guarda no celular. Cada amigo tem o próprio layout. **↺ Padrão** volta ao original.
 - **Modo baixa latência**: manda um pacote minúsculo a cada 30ms para o Wi-Fi do
   celular não "cochilar". A economia de energia do Wi-Fi é a maior causa de atraso.
 - No Windows, roda com **prioridade alta** e relógio do sistema em 1ms.

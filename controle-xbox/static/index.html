@@ -37,7 +37,15 @@
     background: var(--peca); border: 2px solid var(--peca-borda);
     font-weight: 700; color: var(--texto);
   }
-  .btn.on { background: var(--apertado); transform: scale(.92); }
+  .btn, .stick, #DPAD { transform: scale(var(--s, 1)); }
+  .btn.on { background: var(--apertado); transform: scale(calc(var(--s, 1) * .92)); }
+  #DPAD > .btn { --s: 1; }
+  /* cor pela funcao do botao (acompanha o remapeamento) */
+  [data-f="A"] { color: var(--verde); border-color: var(--verde); }
+  [data-f="B"] { color: var(--vermelho); border-color: var(--vermelho); }
+  [data-f="X"] { color: var(--azul); border-color: var(--azul); }
+  [data-f="Y"] { color: var(--amarelo); border-color: var(--amarelo); }
+  [data-f="GUIDE"] { color: var(--verde); border-color: var(--verde); }
 
   /* Gatilhos e ombros */
   .gat { width: 12vw; height: 11vh; border-radius: 3vh 3vh 1vh 1vh; top: 2vh; font-size: 4vh; }
@@ -49,24 +57,24 @@
   .mini { height: 8vh; width: 10vw; border-radius: 4vh; top: 4vh; font-size: 2.6vh; }
   #BACK { left: calc(50% - 17vw); }
   #START { left: calc(50% + 7vw); }
-  #GUIDE { left: calc(50% - 5vh); top: 2.5vh; width: 10vh; height: 10vh; border-radius: 50%;
-           border-color: var(--verde); color: var(--verde); font-size: 5vh; }
+  #GUIDE { left: calc(50% - 5vh); top: 2.5vh; width: 10vh; height: 10vh; border-radius: 50%; font-size: 5vh; }
   .l3 { width: 9vw; height: 7vh; border-radius: 3.5vh; font-size: 2.6vh; bottom: 3vh; }
   #L3 { left: calc(50% - 10.5vw); } #R3 { left: calc(50% + 1.5vw); }
 
   /* ABXY */
   .face { width: 17vh; height: 17vh; border-radius: 50%; font-size: 7vh; }
-  #Y { right: calc(4vw + 17vh); top: 41vh; color: var(--amarelo); border-color: var(--amarelo); }
-  #X { right: calc(4vw + 34vh); top: 58vh; color: var(--azul); border-color: var(--azul); }
-  #B { right: 4vw; top: 58vh; color: var(--vermelho); border-color: var(--vermelho); }
-  #A { right: calc(4vw + 17vh); top: 75vh; color: var(--verde); border-color: var(--verde); }
+  #Y { right: calc(4vw + 17vh); top: 41vh; }
+  #X { right: calc(4vw + 34vh); top: 58vh; }
+  #B { right: 4vw; top: 58vh; }
+  #A { right: calc(4vw + 17vh); top: 75vh; }
 
   /* D-pad */
   .dp { width: 13vh; height: 13vh; border-radius: 1.4vh; font-size: 4.5vh; }
-  #UP    { left: calc(26vw + 13vh); top: 55vh; }
-  #DOWN  { left: calc(26vw + 13vh); top: calc(55vh + 26vh); }
-  #LEFT  { left: 26vw; top: calc(55vh + 13vh); }
-  #RIGHT { left: calc(26vw + 26vh); top: calc(55vh + 13vh); }
+  #DPAD  { position: absolute; left: 26vw; top: 55vh; width: 39vh; height: 39vh; }
+  #UP    { left: 13vh; top: 0; }
+  #DOWN  { left: 13vh; top: 26vh; }
+  #LEFT  { left: 0; top: 13vh; }
+  #RIGHT { left: 26vh; top: 13vh; }
 
   /* Analogicos */
   .stick { position: absolute; width: 34vh; height: 34vh; border-radius: 50%;
@@ -118,39 +126,66 @@
   #ajustes small { opacity: .6; display: block; margin-top: 4px; }
   #ajustes .fechar { width: 100%; margin-top: 10px; padding: 12px; border-radius: 10px; font-size: 16px;
                      background: var(--apertado); color: #fff; border: 0; }
+  /* Editor de layout */
+  .movel.oculto { visibility: hidden; pointer-events: none; }
+  body.editando .movel { outline: 2px dashed #ffffff55; outline-offset: 4px; }
+  body.editando .movel.oculto { visibility: visible; pointer-events: auto; opacity: .3; }
+  body.editando .movel.sel { outline: 3px solid var(--verde); }
+  body.editando #status, body.editando #tela, body.editando #engrenagem { display: none; }
+  #barraEdicao { display: none; position: fixed; left: 50%; top: 30vh; transform: translateX(-50%);
+                 z-index: 6; background: #1b1c1fee; border: 1px solid var(--peca-borda); border-radius: 14px;
+                 padding: 8px 10px; text-align: center; font-size: 13px; }
+  body.editando #barraEdicao { display: block; }
+  #barraEdicao.pos1 { top: 2vh; } #barraEdicao.pos2 { top: auto; bottom: 2vh; }
+  body.arrastando #barraEdicao, body.arrastando #editorItem { opacity: .15; pointer-events: none; }
+  #barraEdicao div { display: flex; gap: 6px; margin-top: 6px; }
+  #barraEdicao button, #editorItem button { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--peca-borda);
+                 background: var(--peca); color: var(--texto); font-size: 14px; }
+  #barraEdicao .ok { background: var(--verde); border-color: var(--verde); color: #fff; }
+  #editorItem { display: none; position: fixed; z-index: 7; width: 260px; background: #1b1c1f;
+                border: 1px solid var(--verde); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+  #editorItem { top: 50%; transform: translateY(-50%); }
+  #editorItem.aberto { display: block; }
+  #editorItem h3 { margin: 0 0 8px; font-size: 15px; }
+  #editorItem label { display: block; margin: 8px 0; }
+  #editorItem select, #editorItem input[type=range] { width: 100%; margin-top: 4px; font-size: 15px; }
+  #editorItem select { padding: 6px; border-radius: 8px; background: var(--peca); color: var(--texto); border: 1px solid var(--peca-borda); }
+  #editorItem .lin { display: flex; gap: 6px; justify-content: space-between; align-items: center; }
   #ios-haptic { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="pad">
-  <div class="btn gat" id="LT" data-g="LT">LT</div>
-  <div class="btn gat" id="RT" data-g="RT">RT</div>
-  <div class="btn omb" id="LB" data-b="LB">LB</div>
-  <div class="btn omb" id="RB" data-b="RB">RB</div>
+  <div class="btn movel gat" id="LT" data-f="LT">LT</div>
+  <div class="btn movel gat" id="RT" data-f="RT">RT</div>
+  <div class="btn movel omb" id="LB" data-f="LB">LB</div>
+  <div class="btn movel omb" id="RB" data-f="RB">RB</div>
 
-  <div class="btn mini" id="BACK" data-b="BACK">◀ BACK</div>
-  <div class="btn" id="GUIDE" data-b="GUIDE">✕</div>
-  <div class="btn mini" id="START" data-b="START">START ▶</div>
+  <div class="btn movel mini" id="BACK" data-f="BACK">◀ BACK</div>
+  <div class="btn movel" id="GUIDE" data-f="GUIDE">✕</div>
+  <div class="btn movel mini" id="START" data-f="START">START ▶</div>
 
   <div id="status"><span class="dot" id="dot"></span><span id="msg">Conectando…</span>
     <span id="luzes"><i></i><i></i><i></i><i></i></span></div>
   <button id="tela">⛶ Tela cheia</button>
   <button id="engrenagem">⚙ Ajustes</button>
 
-  <div class="stick" id="SL" data-s="L"><div class="knob"></div></div>
-  <div class="stick" id="SR" data-s="R"><div class="knob"></div></div>
-  <div class="btn l3" id="L3" data-b="L3">L3</div>
-  <div class="btn l3" id="R3" data-b="R3">R3</div>
+  <div class="stick movel" id="SL" data-s="L"><div class="knob"></div></div>
+  <div class="stick movel" id="SR" data-s="R"><div class="knob"></div></div>
+  <div class="btn movel l3" id="L3" data-f="L3">L3</div>
+  <div class="btn movel l3" id="R3" data-f="R3">R3</div>
 
-  <div class="btn dp" id="UP" data-b="UP">▲</div>
-  <div class="btn dp" id="DOWN" data-b="DOWN">▼</div>
-  <div class="btn dp" id="LEFT" data-b="LEFT">◀</div>
-  <div class="btn dp" id="RIGHT" data-b="RIGHT">▶</div>
+  <div id="DPAD" class="movel">
+  <div class="btn dp" id="UP" data-f="UP">▲</div>
+  <div class="btn dp" id="DOWN" data-f="DOWN">▼</div>
+  <div class="btn dp" id="LEFT" data-f="LEFT">◀</div>
+  <div class="btn dp" id="RIGHT" data-f="RIGHT">▶</div>
+  </div>
 
-  <div class="btn face" id="Y" data-b="Y">Y</div>
-  <div class="btn face" id="X" data-b="X">X</div>
-  <div class="btn face" id="B" data-b="B">B</div>
-  <div class="btn face" id="A" data-b="A">A</div>
+  <div class="btn movel face" id="Y" data-f="Y">Y</div>
+  <div class="btn movel face" id="X" data-f="X">X</div>
+  <div class="btn movel face" id="B" data-f="B">B</div>
+  <div class="btn movel face" id="A" data-f="A">A</div>
 </div>
 <div id="ajustes">
   <div class="caixa">
@@ -170,7 +205,24 @@
     <div class="linha"><span>Zona morta dos analógicos</span>
       <div class="opcoes" data-cfg="zona">
         <button data-v="0.03">Mínima</button><button data-v="0.08">Normal</button><button data-v="0.15">Grande</button></div></div>
+    <div class="linha"><span>Botões</span>
+      <div class="opcoes"><button id="abrirEditor">✎ Mover, redimensionar e remapear botões</button></div></div>
     <button class="fechar" id="fecharAjustes">Voltar a jogar</button>
+  </div>
+</div>
+<div id="barraEdicao">
+  Arraste para <b>mover</b> · toque para <b>tamanho / função</b>
+  <div><button id="edBarra" title="Mudar a barra de lugar">⇅</button><button id="edPadrao">↺ Padrão</button><button id="edCancelar">Cancelar</button><button class="ok" id="edSalvar">✓ Salvar</button></div>
+</div>
+<div id="editorItem">
+  <h3 id="edTitulo">Botão</h3>
+  <label id="edFuncaoLinha">Função (o que ele aperta no PC)
+    <select id="edFuncao"></select></label>
+  <label>Tamanho: <span id="edTamValor">100%</span>
+    <input type="range" id="edTam" min="50" max="200" step="5" value="100"></label>
+  <div class="lin">
+    <label style="margin:0"><input type="checkbox" id="edOculto"> Esconder</label>
+    <button id="edFechar">OK</button>
   </div>
 </div>
 <label id="ios-haptic"><input type="checkbox" switch></label>
@@ -265,22 +317,25 @@
   const estadoStick = { L: [0, 0], R: [0, 0] };
   const enviadoStick = { L: [0, 0], R: [0, 0] };
 
+  const GATILHOS = { LT: 1, RT: 1 };
+  function msgBotao(f, v) { return GATILHOS[f] ? { t: 'g', k: f, v } : { t: 'b', k: f, v }; }
+
   function apertar(el, sim) {
-    const nome = el.dataset.b || el.dataset.g;
-    contagem[nome] = (contagem[nome] || 0) + (sim ? 1 : -1);
-    if (contagem[nome] < 0) contagem[nome] = 0;
-    const ativo = contagem[nome] > 0;
-    if (ativo === el.classList.contains('on')) return;
-    // envia PRIMEIRO, efeitos depois
-    if (el.dataset.g) enviar({ t: 'g', k: nome, v: ativo ? 1 : 0 });
-    else enviar({ t: 'b', k: nome, v: ativo ? 1 : 0 });
-    el.classList.toggle('on', ativo);
-    tocar(ativo ? (el.dataset.g ? 1.6 : 1) : 0.5);
+    const f = el.dataset.f;
+    const antes = (contagem[f] || 0) > 0;
+    contagem[f] = Math.max(0, (contagem[f] || 0) + (sim ? 1 : -1));
+    const agora = contagem[f] > 0;
+    if (antes !== agora) enviar(msgBotao(f, agora ? 1 : 0));   // envia PRIMEIRO, efeitos depois
+    el._n = Math.max(0, (el._n || 0) + (sim ? 1 : -1));
+    const on = el._n > 0;
+    if (on !== el.classList.contains('on')) {
+      el.classList.toggle('on', on);
+      tocar(on ? (GATILHOS[f] ? 1.6 : 1) : 0.5);
+    }
   }
 
   function reenviarTudo() {
-    document.querySelectorAll('[data-b].on').forEach(el => enviar({ t: 'b', k: el.dataset.b, v: 1 }));
-    document.querySelectorAll('[data-g].on').forEach(el => enviar({ t: 'g', k: el.dataset.g, v: 1 }));
+    for (const f in contagem) if (contagem[f] > 0) enviar(msgBotao(f, 1));
     for (const k of ['L', 'R']) enviarStick(k, true);
   }
 
@@ -294,14 +349,16 @@
 
   // ---------------- Toques ----------------
   const dedos = new Map();
+  const dpadBox = document.getElementById('DPAD');
   const dpad = { UP: document.getElementById('UP'), DOWN: document.getElementById('DOWN'),
                  LEFT: document.getElementById('LEFT'), RIGHT: document.getElementById('RIGHT') };
 
   // Retorna os botoes sob o ponto. Entre as setas do D-pad permite diagonais.
   function botoesEm(x, y) {
     const el = document.elementFromPoint(x, y);
-    const b = el && el.closest('[data-b],[data-g]');
+    const b = el && el.closest('[data-f]');
     if (b) return [b];
+    if (dpadBox.classList.contains('oculto')) return [];
     const r = dpad.UP.getBoundingClientRect(), t = r.width;
     const cx = r.left + t / 2, cy = r.bottom + t / 2;
     const dx = x - cx, dy = y - cy;
@@ -340,7 +397,7 @@
     d.vx = dx; d.vy = dy;
     if (!d.raf) d.raf = requestAnimationFrame(() => {
       d.raf = 0;
-      d.el.firstElementChild.style.transform = `translate(${d.vx * d.r * 0.75}px, ${d.vy * d.r * 0.75}px)`;
+      d.el.firstElementChild.style.transform = `translate(${d.vx * d.r / d.esc * 0.75}px, ${d.vy * d.r / d.esc * 0.75}px)`;
     });
   }
 
@@ -357,12 +414,14 @@
 
   pad.addEventListener('pointerdown', (e) => {
     if (e.target.closest('#tela,#engrenagem')) return;
+    if (editando) { edInicio(e); return; }
     e.preventDefault();
     if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
     const stick = e.target.closest('.stick');
     if (stick) {
       const r = stick.getBoundingClientRect();
-      const d = { tipo: 'stick', el: stick, cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2 };
+      const d = { tipo: 'stick', el: stick, cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2,
+                  esc: (layout[stick.id] || {}).s || 1 };
       dedos.set(e.pointerId, d);
       moverStick(d, e.clientX, e.clientY);
       stick.classList.add('on');
@@ -375,6 +434,7 @@
   }, { passive: false });
 
   function mover(e) {
+    if (editando) { edMover(e); return; }
     const d = dedos.get(e.pointerId);
     if (!d) return;
     if (d.tipo === 'stick') { moverStick(d, e.clientX, e.clientY); return; }
@@ -391,6 +451,7 @@
   else window.addEventListener('pointermove', mover, { passive: true });
 
   function fim(e) {
+    if (editando) { edFim(e); return; }
     const d = dedos.get(e.pointerId);
     if (!d) return;
     dedos.delete(e.pointerId);
@@ -412,11 +473,11 @@
   // ---------------- Menu de ajustes ----------------
   const ajustes = document.getElementById('ajustes');
   function marcar() {
-    ajustes.querySelectorAll('.opcoes').forEach(g => {
+    ajustes.querySelectorAll('.opcoes[data-cfg]').forEach(g => {
       g.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === cfg[g.dataset.cfg]));
     });
   }
-  ajustes.querySelectorAll('.opcoes').forEach(g => g.addEventListener('click', (e) => {
+  ajustes.querySelectorAll('.opcoes[data-cfg]').forEach(g => g.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     cfg[g.dataset.cfg] = b.dataset.v; salvar(); marcar();
     if (g.dataset.cfg === 'tatil') tocar();
@@ -424,6 +485,138 @@
   }));
   document.getElementById('engrenagem').addEventListener('click', () => { marcar(); ajustes.classList.add('aberto'); });
   document.getElementById('fecharAjustes').addEventListener('click', () => ajustes.classList.remove('aberto'));
+
+  // ---------------- Editor de layout (mover, tamanho, remapear) ----------------
+  const NOMES = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT',
+                  BACK: '◀ BACK', START: 'START ▶', GUIDE: '✕', L3: 'L3', R3: 'R3',
+                  UP: '▲', DOWN: '▼', LEFT: '◀', RIGHT: '▶' };
+  const DESCR = { ...NOMES, BACK: 'Back', START: 'Start', GUIDE: 'Guide (botão Xbox)',
+                  UP: 'D-pad cima', DOWN: 'D-pad baixo', LEFT: 'D-pad esquerda', RIGHT: 'D-pad direita',
+                  L3: 'L3 (clique analógico esq.)', R3: 'R3 (clique analógico dir.)' };
+  const STICKS = { L: 'Analógico esquerdo', R: 'Analógico direito' };
+  const moveis = [...document.querySelectorAll('.movel')];
+  moveis.forEach(el => { el.dataset.orig = el.dataset.f || el.dataset.s || ''; });
+
+  let layout = {};
+  try { layout = JSON.parse(localStorage.getItem('controle-layout') || '{}') || {}; } catch (_) {}
+  let editando = false, layoutAntes = '{}', selecionado = null, arrasto = null;
+
+  // posicao salva como fracao da tela (centro do controle), entao serve em qualquer celular
+  function aplicarLayout() {
+    for (const el of moveis) {
+      const c = layout[el.id] || {};
+      el.style.setProperty('--s', c.s || 1);
+      el.classList.toggle('oculto', !!c.h);
+      if (el.dataset.f !== undefined) { el.dataset.f = c.f || el.dataset.orig; el.textContent = NOMES[el.dataset.f]; }
+      if (el.dataset.s !== undefined) el.dataset.s = c.f || el.dataset.orig;
+      if (c.x != null) {
+        el.style.left = (c.x * innerWidth - el.offsetWidth / 2) + 'px';
+        el.style.top = (c.y * innerHeight - el.offsetHeight / 2) + 'px';
+        el.style.right = 'auto'; el.style.bottom = 'auto';
+      } else {
+        el.style.left = el.style.top = el.style.right = el.style.bottom = '';
+      }
+    }
+  }
+  window.addEventListener('resize', aplicarLayout);
+
+  const ed = document.getElementById('editorItem');
+  const edFuncao = document.getElementById('edFuncao'), edTam = document.getElementById('edTam');
+  const edTamValor = document.getElementById('edTamValor'), edOculto = document.getElementById('edOculto');
+
+  function selecionar(el) {
+    selecionado = el;
+    moveis.forEach(m => m.classList.toggle('sel', m === el));
+    if (!el) ed.classList.remove('aberto');
+  }
+
+  function abrirEditorItem(el) {
+    const c = layout[el.id] || {};
+    const ehStick = el.dataset.s !== undefined;
+    document.getElementById('edTitulo').textContent =
+      el.id === 'DPAD' ? 'D-pad' : ehStick ? `Analógico ${el.id === 'SL' ? 'da esquerda' : 'da direita'}` : `Botão ${DESCR[el.dataset.orig]}`;
+    edFuncao.innerHTML = '';
+    const opcoes = ehStick ? STICKS : DESCR;
+    for (const k in opcoes) edFuncao.add(new Option(opcoes[k], k));
+    edFuncao.value = el.dataset.f || el.dataset.s || '';
+    document.getElementById('edFuncaoLinha').style.display = el.id === 'DPAD' ? 'none' : '';
+    edTam.value = Math.round((c.s || 1) * 100);
+    edTamValor.textContent = edTam.value + '%';
+    edOculto.checked = !!c.h;
+    // abre do lado oposto ao controle, para nao cobrir
+    const r = el.getBoundingClientRect(), naDireita = r.left + r.width / 2 > innerWidth / 2;
+    ed.style.left = naDireita ? '12px' : 'auto';
+    ed.style.right = naDireita ? 'auto' : '12px';
+    ed.classList.add('aberto');
+  }
+
+  function mudarItem(campo, valor) {
+    if (!selecionado) return;
+    layout[selecionado.id] = { ...(layout[selecionado.id] || {}), [campo]: valor };
+    aplicarLayout();
+  }
+  edFuncao.addEventListener('change', () => mudarItem('f', edFuncao.value));
+  edTam.addEventListener('input', () => { edTamValor.textContent = edTam.value + '%'; mudarItem('s', edTam.value / 100); });
+  edOculto.addEventListener('change', () => mudarItem('h', edOculto.checked));
+  document.getElementById('edFechar').addEventListener('click', () => selecionar(null));
+
+  function edInicio(e) {
+    const el = e.target.closest('.movel');
+    if (!el) { selecionar(null); return; }
+    e.preventDefault();
+    const r = el.getBoundingClientRect();
+    arrasto = { id: e.pointerId, el, x0: e.clientX, y0: e.clientY, moveu: false,
+                ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2) };
+    selecionar(el);
+  }
+  function edMover(e) {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    if (!arrasto.moveu && Math.hypot(e.clientX - arrasto.x0, e.clientY - arrasto.y0) < 8) return;
+    arrasto.moveu = true;
+    ed.classList.remove('aberto');
+    document.body.classList.add('arrastando');
+    const x = Math.min(1, Math.max(0, (e.clientX - arrasto.ox) / innerWidth));
+    const y = Math.min(1, Math.max(0, (e.clientY - arrasto.oy) / innerHeight));
+    layout[arrasto.el.id] = { ...(layout[arrasto.el.id] || {}), x, y };
+    aplicarLayout();
+  }
+  function edFim(e) {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const { el, moveu } = arrasto;
+    arrasto = null;
+    document.body.classList.remove('arrastando');
+    if (!moveu) abrirEditorItem(el);
+  }
+
+  function entrarEdicao() {
+    for (const [id] of [...dedos]) fim({ pointerId: id });
+    ajustes.classList.remove('aberto');
+    layoutAntes = JSON.stringify(layout);
+    editando = true;
+    document.body.classList.add('editando');
+  }
+  function sairEdicao(guardar) {
+    if (guardar) { try { localStorage.setItem('controle-layout', JSON.stringify(layout)); } catch (_) {} }
+    else layout = JSON.parse(layoutAntes);
+    editando = false; arrasto = null;
+    selecionar(null);
+    document.body.classList.remove('editando');
+    aplicarLayout();
+  }
+  let posBarra = 0;
+  document.getElementById('edBarra').addEventListener('click', () => {
+    const barra = document.getElementById('barraEdicao');
+    barra.classList.remove('pos' + posBarra); posBarra = (posBarra + 1) % 3;
+    if (posBarra) barra.classList.add('pos' + posBarra);
+  });
+  document.getElementById('abrirEditor').addEventListener('click', entrarEdicao);
+  document.getElementById('edSalvar').addEventListener('click', () => sairEdicao(true));
+  document.getElementById('edCancelar').addEventListener('click', () => sairEdicao(false));
+  document.getElementById('edPadrao').addEventListener('click', () => {
+    if (!confirm('Voltar todos os botões para a posição, tamanho e função originais?')) return;
+    layout = {}; selecionar(null); aplicarLayout();
+  });
+  aplicarLayout();
 
   // ---------------- Tela cheia / tela acesa ----------------
   const botaoTela = document.getElementById('tela');
