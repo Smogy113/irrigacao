@@ -124,11 +124,11 @@
       <div class="vaga l2" id="vaga1"><h3>Lado 2</h3><div class="quem">Computador</div><div class="obs">Um amigo aperta <b>A</b> para entrar</div></div>
     </div>
     <div class="linha"><span>Controle:</span>
-      <button data-controle="total">🎯 Total (anda e move a raquete)</button><button data-controle="auto">🤖 Automático (só balança)</button></div>
+      <button data-controle="total">📷 Câmera (move a raquete de verdade)</button><button data-controle="auto">🤖 Automático (só balança)</button></div>
     <div class="linha" id="linhaAjuda"><span>Ajuda na mira:</span>
       <button data-ajuda="0">Nenhuma</button><button data-ajuda="1">Média</button><button data-ajuda="2">Alta</button></div>
-    <div class="linha" id="linhaCamera"><span>Webcam (posição real):</span>
-      <button data-camera="1">📷 Ligada</button><button data-camera="0">Desligada</button><button id="abrirCam">Testar câmera</button></div>
+    <div class="linha" id="linhaCamera"><span>Webcam:</span>
+      <button id="abrirCam">📷 Testar câmera e gravar o "pronto"</button></div>
     <div class="linha" id="linhaTela"><span>Tela (2 jogadores):</span>
       <button data-tela="dividida">◧ Dividida</button><button data-tela="unica">▭ Única (de lado)</button></div>
     <div class="linha" id="linhaNivel"><span>Computador:</span>
@@ -146,8 +146,9 @@
 <div id="camTela" class="camada oculto">
   <div class="caixa">
     <h2 style="margin:0 0 6px">📷 Testar câmera</h2>
-    <p style="margin:0 0 8px;color:var(--fraco)">A tela de cada celular vira uma luz colorida (Lado 1 = <b style="color:#ff00ff">magenta</b>, Lado 2 = <b style="color:#00ffff">ciano</b>).
-      Deixe a <b>tela virada para a webcam</b> e o <b>brilho no máximo</b>. Os pontos coloridos abaixo mostram o que a câmera achou.</p>
+    <p style="margin:0 0 8px;color:var(--fraco)">A tela de cada celular vira uma luz colorida (Lado 1 = <b style="color:#ff00ff">magenta</b>, Lado 2 = <b style="color:#00ffff">ciano</b>)
+      com uma <b style="color:#ffff00">bolinha amarela</b> no topo. Brilho no máximo. Fique na posição de pronto com a <b>tela de frente para a câmera</b> e aperte <b>◎</b> no celular.
+      A seta amarela mostra o topo do celular e a linha branca a largura: é assim que a inclinação é lida.</p>
     <canvas id="camVer" width="640" height="480"></canvas>
     <div id="camInfo"></div>
     <div class="linha"><span>Sensibilidade:</span>
@@ -343,6 +344,7 @@
   function movimento(c, a, r, ts) {
     const dt = c.ultimoTs == null ? 0 : clamp((ts - c.ultimoTs) / 1000, 0, 0.1);
     c.ultimoTs = ts; c.ativo = performance.now();
+    c.aFilt = c.aFilt ? c.aFilt.map((v, i) => lerp(v, a[i], 0.08)) : a.slice();
     c.w = [r[1] * RAD, r[2] * RAD, r[0] * RAD];        // giro no corpo do celular (rad/s): x, y, z
     let w = c.w.slice();
     const na = Math.hypot(...a);
@@ -539,7 +541,8 @@
   const ladoDe = z => (z > 0 ? 0 : 1);
   const nomeLado = i => jogadores[i].nome;
   const ajuda = () => AJUDAS[CONF.ajuda];
-  const modoTotal = jog => CONF.controle === 'total' && jog.tipo === 'celular' && temMovimento(celulares.get(jog.j));
+  // modo total = a raquete e guiada pela webcam (sem giroscopio)
+  const modoTotal = jog => CONF.controle === 'total' && jog.tipo === 'celular' && CONF.camera && cam.ligada;
 
   // ======================= Webcam: acha a tela colorida de cada celular =======================
   // Estilo PlayStation Move: posicao na imagem = esquerda/direita e cima/baixo; tamanho da mancha = distancia.
@@ -550,7 +553,8 @@
   const novoRastro = () => ({ ok: false, visto: 0, u: 0, v: 0, S: 0, n: 0, pos: null, ref: null, refPendente: false,
                               off: [0, 0, 0], offAnt: [0, 0, 0], velJogo: V3() });
   const cam = { ligada: false, erro: null, video: null, cv: null, ctx: null, ultimoT: -1, fps: 0, quadros: 0, tFps: 0,
-                rast: [novoRastro(), novoRastro()], mask: [new Uint8Array(CAM_W * CAM_H), new Uint8Array(CAM_W * CAM_H)] };
+                rast: [novoRastro(), novoRastro()], mask: [new Uint8Array(CAM_W * CAM_H), new Uint8Array(CAM_W * CAM_H)],
+                maskAmarelo: new Uint8Array(CAM_W * CAM_H) };
   window.__jogo.cam = cam;
 
   async function ligarCamera() {
@@ -585,6 +589,7 @@
     cam.ctx.drawImage(cam.video, 0, 0, CAM_W, CAM_H);
     const px = cam.ctx.getImageData(0, 0, CAM_W, CAM_H).data;
     const GX = 16, GY = 12, cw = CAM_W / GX, ch = CAM_H / GY;
+    cam.maskAmarelo.fill(0);
     for (let k = 0; k < 2; k++) {
       const r = cam.rast[k], mask = cam.mask[k];
       mask.fill(0);
@@ -615,13 +620,63 @@
         cx = sx / n; cy = sy / n;
       }
       if (n < 6) { if (agora - r.visto > 250) r.ok = false; continue; }
-      const S = Math.max(1, Math.sqrt(Math.max(0, sxx / n - cx * cx) + Math.max(0, syy / n - cy * cy)));
+      // forma da tela: junta a cor do jogador + a bolinha amarela (o "topo") numa janela em volta
+      const S0 = Math.sqrt(Math.max(0, sxx / n - cx * cx) + Math.max(0, syy / n - cy * cy));
+      const jan = clamp(S0 * 3.5, 12, 90);
+      let N = 0, mx = 0, my = 0, mxx = 0, myy = 0, mxy = 0, ny = 0, yx = 0, yy = 0;
+      const x0 = Math.max(0, (cx - jan) | 0), x1 = Math.min(CAM_W - 1, (cx + jan) | 0), y0 = Math.max(0, (cy - jan) | 0), y1 = Math.min(CAM_H - 1, (cy + jan) | 0);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * CAM_W + x;
+        let amarelo = false;
+        if (!mask[i]) {
+          const p = i * 4, R = px[p], Gc = px[p + 1], B = px[p + 2];
+          // amarelo: vermelho e verde altos, azul baixo
+          amarelo = R > 140 && Gc > 140 && B < 0.62 * Math.min(R, Gc) && Math.abs(R - Gc) < 0.3 * Math.max(R, Gc);
+          if (!amarelo) continue;
+          cam.maskAmarelo[i] = 1; ny++; yx += x; yy += y;
+        }
+        N++; mx += x; my += y; mxx += x * x; myy += y * y; mxy += x * y;
+      }
+      mx /= N; my /= N;
+      const cxx = mxx / N - mx * mx, cyy = myy / N - my * my, cxy = mxy / N - mx * my;
+      const tr = cxx + cyy, raiz = Math.sqrt(Math.max(0, tr * tr / 4 - (cxx * cyy - cxy * cxy)));
+      const maior = Math.sqrt(Math.max(0.01, tr / 2 + raiz)), menor = Math.sqrt(Math.max(0.01, tr / 2 - raiz));
+      // direcao do "topo" na imagem: do centro da tela ate a bolinha amarela (se nao achar, usa o eixo maior)
+      let up;
+      if (ny >= 3) up = [yx / ny - mx, yy / ny - my];
+      else {
+        const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+        up = [Math.cos(ang), Math.sin(ang)];
+        if (r.up && up[0] * r.up[0] + up[1] * r.up[1] < 0) up = [-up[0], -up[1]];
+      }
+      const nu = Math.hypot(up[0], up[1]) || 1; up = [up[0] / nu, up[1] / nu];
+      // altura da tela (ao longo do topo) e largura (perpendicular): inclinar achata uma ou outra
+      const alt = Math.sqrt(Math.max(0.01, up[0] * up[0] * cxx + 2 * up[0] * up[1] * cxy + up[1] * up[1] * cyy));
+      const larg = Math.sqrt(Math.max(0.01, up[1] * up[1] * cxx - 2 * up[0] * up[1] * cxy + up[0] * up[0] * cyy));
+      const S = Math.max(1, Math.sqrt(cxx + cyy));
       const primeiro = !r.ok || agora - r.visto > 250;
-      r.u = primeiro ? cx : lerp(r.u, cx, 0.65); r.v = primeiro ? cy : lerp(r.v, cy, 0.65); r.S = primeiro ? S : lerp(r.S, S, 0.3);
-      r.n = n; r.ok = true; r.visto = agora;
-      const dist = CAM_F * TELA_M / r.S;
+      const suave = (a, b, k) => primeiro ? b : lerp(a, b, k);
+      r.u = suave(r.u, mx, 0.65); r.v = suave(r.v, my, 0.65); r.S = suave(r.S, S, 0.3);
+      r.maior = suave(r.maior, alt, 0.4); r.menor = suave(r.menor, larg, 0.4);
+      r.up = primeiro || !r.up ? up : [lerp(r.up[0], up[0], 0.5), lerp(r.up[1], up[1], 0.5)];
+      r.temAmarelo = ny >= 3;
+      r.n = N; r.ok = true; r.visto = agora;
+      if (r.refPendente) gravarRef(k);
+      // distancia: com a referencia, usa a escala da tela (o eixo menos "achatado"); sem ela, o tamanho
+      let dist = CAM_F * TELA_M / r.S;
+      if (r.ref) {
+        const escala = Math.max(r.maior / r.ref.maior, r.menor / r.ref.menor, 0.2);
+        dist = r.ref.dist / escala;
+      }
       r.pos = [(r.u - CAM_W / 2) * dist / CAM_F, (r.v - CAM_H / 2) * dist / CAM_F, dist];
-      if (r.refPendente) { r.ref = r.pos.slice(); r.refPendente = false; }
+      // velocidade real do celular, medida entre dois quadros da webcam (e a forca da batida)
+      const tq = cam.video.currentTime;
+      if (r.posAnt && !primeiro && tq > r.tAnt) {
+        const dtc = Math.min(0.1, tq - r.tAnt), g = CONF.ganho, s = jogadores[k].s;
+        const vr = -(r.pos[0] - r.posAnt[0]) / dtc * g, vu = -(r.pos[1] - r.posAnt[1]) / dtc * g, vf = -(r.pos[2] - r.posAnt[2]) / dtc * g * 0.7;
+        r.velJogo.lerp(V3(s * vr, vu, -s * vf).clampLength(0, 12), 0.7);
+      }
+      r.posAnt = r.pos.slice(); r.tAnt = tq;
     }
   }
   // posicao de "pronto" da camera = onde o celular estava quando apertou centralizar
@@ -629,8 +684,46 @@
     const k = jogadores.findIndex(p => p.tipo === 'celular' && p.j === j);
     if (k < 0) return;
     const r = cam.rast[k];
-    if (r.ok && r.pos) { r.ref = r.pos.slice(); r.refPendente = false; } else r.refPendente = true;
+    if (r.ok && r.up) gravarRef(k); else r.refPendente = true;
     r.off = [0, 0, 0]; r.offAnt = [0, 0, 0];
+  }
+  // grava como a tela aparece na posicao de "pronto" (de frente para a camera)
+  function gravarRef(k) {
+    const r = cam.rast[k], jog = jogadores[k], c = jog.tipo === 'celular' ? celulares.get(jog.j) : null;
+    const dist = CAM_F * TELA_M / r.S;
+    r.ref = { dist, maior: r.maior, menor: r.menor, roll: -Math.atan2(r.up[0], -r.up[1]), tilt: c ? inclinacaoAcel(c) : null,
+              pos: [(r.u - CAM_W / 2) * dist / CAM_F, (r.v - CAM_H / 2) * dist / CAM_F, dist] };
+    r.refPendente = false; r.off = [0, 0, 0]; r.offAnt = [0, 0, 0];
+  }
+  // inclinacao para frente/tras pela gravidade (acelerometro filtrado; nao e o giroscopio)
+  function inclinacaoAcel(c) {
+    if (!c || !c.aFilt || performance.now() - c.ativo > 1500) return null;
+    return Math.atan2(c.aFilt[2], c.aFilt[1]);        // tela virada para o teto = positivo
+  }
+  // Angulos da raquete (rad) a partir da imagem da tela, no referencial do jogador:
+  // roll = topo inclinado para a direita, pitch = face virada para cima, yaw = face virada para a esquerda
+  function angulosCamera(jog, c) {
+    const r = cam.rast[jog.lado], ref = r.ref, s = jog.s;
+    const fA = r.maior / ref.maior, fL = r.menor / ref.menor, esc = Math.max(fA, fL, 0.2);
+    const zona = a => (a < 0.21 ? 0 : (a - 0.21) * 1.25);          // ~12° de zona morta (ruido da camera)
+    let pitch = zona(Math.acos(clamp(fA / esc, 0, 1)));              // altura achatada = inclinou para frente/tras
+    let yaw = zona(Math.acos(clamp(fL / esc, 0, 1)));                // largura achatada = virou para o lado
+    // a imagem nao diz o SENTIDO dessas viradas: frente/tras vem da gravidade, lado = face para o centro da mesa
+    const tilt = inclinacaoAcel(c);
+    if (tilt !== null && ref.tilt !== null && Math.abs(tilt - ref.tilt) > 0.08) jog.sinalPitch = Math.sign(tilt - ref.tilt);
+    pitch *= jog.sinalPitch || 1;
+    yaw *= s * jog.mao.x > 0 ? 1 : -1;
+    // inclinacao para os lados: direcao do topo (bolinha amarela). A camera espelha: direita do jogador = esquerda da imagem
+    let roll = -Math.atan2(r.up[0], -r.up[1]) - ref.roll;
+    roll = Math.atan2(Math.sin(roll), Math.cos(roll));
+    return { roll, pitch, yaw };
+  }
+  // rotacao da raquete no mundo do jogo a partir dos angulos
+  function matrizRaquete(a, s) {
+    const cr = Math.cos(a.roll), sr = Math.sin(a.roll), cp = Math.cos(a.pitch), sp = Math.sin(a.pitch), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
+    const Ry = [[cy, 0, -sy], [0, 1, 0], [sy, 0, cy]], Rp = [[1, 0, 0], [0, cp, sp], [0, -sp, cp]], Rr = [[cr, sr, 0], [-sr, cr, 0], [0, 0, 1]];
+    const M = mul3(Ry, mul3(Rp, Rr)), T = [s, 1, -s];
+    return M.map((l, i) => l.map((v, j) => T[i] * v * T[j]));      // muda para o referencial do jogo
   }
   // deslocamento desde o "pronto", no referencial do jogador: [direita, cima, frente] (metros)
   function atualizarDeslocamentos(agora, dt) {
@@ -641,26 +734,24 @@
       if (visto) {
         const g = CONF.ganho;
         // a camera olha para o jogador: a direita dele aparece a esquerda na imagem
-        alvo = [clamp(-(r.pos[0] - r.ref[0]) * g, -1.2, 1.2), clamp(-(r.pos[1] - r.ref[1]) * g, -0.5, 0.6), clamp(-(r.pos[2] - r.ref[2]) * g * 0.7, -0.6, 0.6)];
+        alvo = [clamp(-(r.pos[0] - r.ref.pos[0]) * g, -1.2, 1.2), clamp(-(r.pos[1] - r.ref.pos[1]) * g, -0.5, 0.6), clamp(-(r.pos[2] - r.ref.pos[2]) * g * 0.7, -0.6, 0.6)];
       }
       r.offAnt = r.off.slice();
-      r.off = r.off.map((v, i) => visto ? lerp(v, alvo[i], 0.6) : v * 0.9);
-      const s = jogadores[k].s, d = Math.max(dt, 1e-3);
-      const vel = V3(s * (r.off[0] - r.offAnt[0]) / d, (r.off[1] - r.offAnt[1]) / d, -s * (r.off[2] - r.offAnt[2]) / d);
-      r.velJogo.lerp(vel.clampLength(0, 8), 0.4);
+      r.off = r.off.map((v, i) => visto ? lerp(v, alvo[i], 0.8) : v * 0.9);
+      if (!visto) r.velJogo.multiplyScalar(0.8);
     }
   }
   const camAtiva = jog => jog.total && rastreando(jog.lado) && cam.rast[jog.lado].ref;
   // texto que diz, durante o jogo, de onde vem a posicao da raquete de cada jogador
   function textoPosicao(jog) {
-    if (!jog.total) return null;
+    if (jog.tipo !== 'celular' || CONF.controle !== 'total') return null;
     const r = cam.rast[jog.lado], cor = CORES_LUZ[jog.lado].nome;
-    if (!CONF.camera) return ['giro', '🌀 Posição pelo giroscópio · webcam desligada (menu → Webcam)'];
-    if (!cam.ligada) return ['giro', '🌀 Giroscópio · webcam: ' + (cam.erro || 'abrindo…')];
-    if (!r.ok || performance.now() - r.visto > 300) return ['giro', `🌀 Giroscópio · a câmera não vê o celular (tela ${cor} virada para ela?)`];
+    if (!cam.ligada) return ['giro', '⚠ Webcam ' + (cam.erro ? 'com problema: ' + cam.erro : 'abrindo…') + ' · usando o modo automático'];
+    if (!r.ok || performance.now() - r.visto > 300) return ['giro', `⚠ A câmera não vê o celular (tela ${cor} de frente para ela?)`];
     if (!r.ref) return ['giro', '📷 Câmera vendo o celular · aperte ◎ na posição de pronto'];
-    return ['cam', '📷 Posição pela câmera ✓'];
+    return ['cam', r.temAmarelo ? '📷 Câmera ✓' : '📷 Câmera ✓ (sem a bolinha amarela: inclinação aproximada)'];
   }
+
 
   // liga/desliga a "luz" (tela colorida) dos celulares que estao jogando
   let contLuz = 0;
@@ -706,6 +797,14 @@
       g.strokeStyle = k === 0 ? '#ff5aff' : '#5affff'; g.lineWidth = Math.max(2, W / 200);
       g.beginPath(); g.arc(r.u * ex, r.v * ey, Math.max(10, r.S * 2.2 * ex), 0, 7); g.stroke();
       g.beginPath(); g.moveTo(r.u * ex - 8, r.v * ey); g.lineTo(r.u * ex + 8, r.v * ey); g.moveTo(r.u * ex, r.v * ey - 8); g.lineTo(r.u * ex, r.v * ey + 8); g.stroke();
+      if (r.up) {
+        // seta amarela = topo da tela; linha branca = largura (mostram como a inclinacao foi lida)
+        const ux = r.up[0], uy = r.up[1], a = 2 * r.maior * ex, l = 2 * r.menor * ex, cx = r.u * ex, cy = r.v * ey;
+        g.strokeStyle = '#ffff00'; g.lineWidth = Math.max(3, W / 160);
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + ux * a, cy + uy * a); g.stroke();
+        g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(2, W / 240);
+        g.beginPath(); g.moveTo(cx - uy * l, cy + ux * l); g.lineTo(cx + uy * l, cy - ux * l); g.stroke();
+      }
     });
   }
   function infoCamera() {
@@ -714,9 +813,15 @@
     for (let k = 0; k < 2; k++) {
       const jog = jogadores[k], r = cam.rast[k], cor = CORES_LUZ[k].nome;
       if (jog.tipo !== 'celular') { linhas.push(`Lado ${k + 1} (${cor}): sem celular`); continue; }
-      linhas.push(r.ok
-        ? `<span class="ok">✓ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) achado</span> · distância ≈ ${(r.pos[2]).toFixed(1).replace('.', ',')} m`
-        : `<span class="ruim">✗ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) não achado</span>: a tela do celular está ${cor} e virada para a câmera?`);
+      if (!r.ok) { linhas.push(`<span class="ruim">✗ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) não achado</span>: a tela do celular está ${cor} e de frente para a câmera?`); continue; }
+      let txt = `<span class="ok">✓ Lado ${k + 1} · 📱 Jogador ${jog.j} (${cor}) achado</span> · distância ≈ ${(r.pos[2]).toFixed(1).replace('.', ',')} m`;
+      txt += r.temAmarelo ? ' · bolinha amarela ✓' : ' · <span class="ruim">bolinha amarela não vista</span>';
+      if (!r.ref) txt += ' · <b>fique de frente para a câmera e aperte ◎</b> para gravar o "pronto"';
+      else {
+        const a = angulosCamera(jog, celulares.get(jog.j)), gr = v => Math.round(v / RAD);
+        txt += ` · inclinação: lados ${gr(a.roll)}°, frente/trás ${gr(a.pitch)}°, virada ${gr(Math.abs(a.yaw))}°`;
+      }
+      linhas.push(txt);
     }
     return linhas.join('<br>');
   }
@@ -1014,31 +1119,21 @@
         const nx = clamp(corpo.x + vx * dt, -X_MAX, X_MAX), nd = clamp(corpo.dist + vd * dt, DIST_MIN, DIST_MAX);
         corpo.vx = (nx - corpo.x) / Math.max(dt, 1e-3); corpo.vz = s * (nd - corpo.dist) / Math.max(dt, 1e-3);
         corpo.x = nx; corpo.dist = nd;
-        // raquete 1:1 com o celular, em volta do ombro
-        const A = matJogo(c, s), A0 = matJogo0(c, s), D = mulT(A, A0);            // rotacao desde a pose "pronto"
+        // ---- raquete guiada pela CAMERA (sem giroscopio) ----
         jog.ombro.set(corpo.x + s * OMBRO_LADO, OMBRO_Y, s * corpo.dist);
-        // mao a direita e a frente do ombro (posicao de forehand): o giro do braco empurra a face para frente
-        const dirN = V3(s * 0.8, -0.42, -s * 0.5).normalize();
-        const dir = mul3v(D, [dirN.x, dirN.y, dirN.z]);
-        if (c.calib) {
-          // calibrado: mistura as posicoes gravadas conforme a rotacao atual se parece com cada uma
-          const o = maoCalibrada(c);
-          jog.mao.copy(jog.ombro).add(V3(s * o[0], o[1], -s * o[2]));
-        } else jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
-        // webcam: o deslocamento real do celular desde o "pronto" move a mao (e o corpo acompanha)
-        // Com a camera vendo o celular, a POSICAO vem so da camera (o giroscopio cuida so da inclinacao).
-        // Se a camera perde o celular, volta suavemente para a posicao estimada pelo giroscopio.
-        jog.deslCorpo = V3();
         const rc = cam.rast[jog.lado];
-        const vendo = camAtiva(jog) && rc.ok && performance.now() - rc.visto < 300;
-        jog.pesoCam = lerp(jog.pesoCam || 0, vendo ? 1 : 0, Math.min(1, dt * (vendo ? 6 : 3)));
-        if (camAtiva(jog) && jog.pesoCam > 0.001) {
-          const [dr, du, df] = rc.off, pronto = c.calib ? c.calib.P[0] : POSES[0].p;   // [direita, cima, frente]
-          const maoCam = jog.ombro.clone().add(V3(s * (pronto[0] + dr), pronto[1] + du, -s * (pronto[2] + df)));
-          jog.mao.lerp(maoCam, jog.pesoCam);
-          jog.deslCorpo.set(s * dr * 0.7 * jog.pesoCam, 0, -s * df * 0.7 * jog.pesoCam);
-          jog.ombro.add(jog.deslCorpo);
+        const vendo = rc.ok && rc.ref && performance.now() - rc.visto < 300;
+        // posicao: "pronto" + deslocamento real do celular medido pela webcam
+        const [dr, du, df] = rc.off, pronto = POSES[0].p;                      // [direita, cima, frente]
+        jog.mao.copy(jog.ombro).add(V3(s * (pronto[0] + dr), pronto[1] + du, -s * (pronto[2] + df)));
+        jog.deslCorpo = V3(s * dr * 0.7, 0, -s * df * 0.7);
+        jog.ombro.add(jog.deslCorpo);
+        // inclinacao: forma da tela na imagem (se a camera perder o celular, mantem a ultima)
+        if (vendo) {
+          const alvo = angulosCamera(jog, c), a = jog.angulos || alvo;
+          jog.angulos = { roll: lerp(a.roll, alvo.roll, 0.5), pitch: lerp(a.pitch, alvo.pitch, 0.5), yaw: lerp(a.yaw, alvo.yaw, 0.5) };
         }
+        const D = matrizRaquete(jog.angulos || { roll: 0, pitch: 0, yaw: 0 }, s);
         const cima = mul3v(D, [0, 1, 0]);
         jog.lamina.copy(jog.mao).addScaledVector(cima, LAMINA);
         // ajuda na altura: o braco desce/sobe um pouco em direcao a altura em que a bola vai chegar
@@ -1051,11 +1146,8 @@
         jog.ajusteY = lerp(jog.ajusteY || 0, alvoAj, Math.min(1, dt * 8));
         jog.mao.y += jog.ajusteY; jog.lamina.y += jog.ajusteY;
         jog.normal.copy(mul3v(D, [0, 0, -s])).normalize();
-        const w = mul3v(A, c.w);                                                   // giro no mundo do jogo (rad/s)
-        // com a camera, o giro do celular so mexe a raquete em volta do pulso; o resto vem do movimento real
-        const braco = jog.lamina.clone().sub(jog.ombro).multiplyScalar(1 - 0.6 * (jog.pesoCam || 0));
-        jog.velLamina.copy(w.clone().cross(braco)).add(V3(corpo.vx, 0, corpo.vz));
-        if (jog.pesoCam) jog.velLamina.addScaledVector(rc.velJogo, jog.pesoCam);
+        // forca da batida: velocidade real do celular medida pela camera
+        jog.velLamina.copy(rc.velJogo).add(V3(corpo.vx, 0, corpo.vz));
         jog.rotacao = D;
       } else {
         // raquete automatica (computador, teclado ou modo automatico)
@@ -1135,11 +1227,11 @@
     return '—';
   }
   const COMO = {
-    total: `<b>Controle total:</b> segure o celular como raquete (tela virada para a TV) e aperte <b>◎</b> (ou <b>A</b>) para centralizar.<br>
-      • <b>Ande</b> com o analógico da tela do celular · a raquete na tela copia o celular: <b>incline, gire e mova</b> para alcançar a bola<br>
-      • A bola só volta se <b>encostar na raquete</b>: quanto mais rápido o movimento, mais forte a bola · escovar para cima dá efeito<br>
-      • Bater antes de quicar do seu lado é ponto do adversário · <b>Saque:</b> bata na bola que está na sua frente · <b>+</b> pausa<br>
-      • <b>📐 Calibrar:</b> no menu, aperte <b>2</b> no celular e mostre 5 posições da raquete: o jogo aprende o seu jeito de mover`,
+    total: `<b>Câmera:</b> a tela do celular vira uma luz colorida com uma bolinha amarela no topo, e a webcam acompanha o celular.<br>
+      • Segure o celular como raquete, com a <b>tela de frente para a câmera</b>, e aperte <b>◎</b> nessa posição de "pronto"<br>
+      • <b>Mova</b> o celular para mexer a raquete e <b>ande</b> pela sala · <b>incline</b> a tela para inclinar a raquete<br>
+      • A bola só volta se <b>encostar na raquete</b>: quanto mais rápido o movimento, mais forte a bola<br>
+      • Bater antes de quicar do seu lado é ponto do adversário · <b>Saque:</b> bata na bola à sua frente · <b>+</b> pausa · <b>2</b> testa a câmera`,
     auto: `<b>Automático:</b> segure o celular como raquete e aperte <b>◎</b> (ou <b>A</b>) para centralizar. A raquete vai sozinha até a bola: você só <b>balança</b>.<br>
       • <b>Na hora certa</b> = bola reta · <b>adiantado</b> = esquerda · <b>atrasado</b> = direita · <b>gire</b> para mirar · <b>forte</b> = rápida<br>
       • <b>Saque:</b> balance quando a bola estiver na sua mão · <b>+</b> pausa`,
@@ -1151,17 +1243,16 @@
       jog.nome = jog.tipo === 'vazio' ? `Lado ${i + 1}` : nomeJogador(jog).replace(/ \(.*\)/, '');
       vaga.classList.toggle('ok', jog.tipo !== 'vazio');
       vaga.querySelector('.quem').innerHTML = jog.tipo === 'vazio' ? 'Aperte <b>A</b> no celular' : nomeJogador(jog);
-      const calibrado = jog.tipo === 'celular' && cel(jog.j).calib;
       vaga.querySelector('.obs').innerHTML = jog.tipo === 'vazio' ? 'ou Enter no teclado'
         : jog.tipo === 'cpu' ? 'Um amigo aperta <b>A</b> para entrar'
-        : jog.tipo === 'celular' ? `Pronto ✓ · ${calibrado ? '📐 calibrado' : 'sem calibração'} · aperte <b>2</b> para calibrar` : 'Pronto ✓';
+        : jog.tipo === 'celular' ? `Pronto ✓${CONF.controle === 'total' ? ' · aperte <b>2</b> para testar a câmera' : ''}` : 'Pronto ✓';
     }
     const doisHumanos = jogadores.every(j => j.tipo === 'celular' || j.tipo === 'teclado');
     $('linhaNivel').style.display = jogadores.some(j => j.tipo === 'cpu') ? '' : 'none';
     $('linhaAjuda').style.display = CONF.controle === 'total' ? '' : 'none';
     $('linhaTela').style.display = doisHumanos ? '' : 'none';
     const marcar = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('sel', b.dataset[attr] === String(val)));
-    marcar('camera', CONF.camera); marcar('ganho', CONF.ganho);
+    marcar('ganho', CONF.ganho);
     $('linhaCamera').style.display = CONF.controle === 'total' ? '' : 'none';
     marcar('nivel', CONF.nivel); marcar('pontos', CONF.alvoPontos); marcar('controle', CONF.controle); marcar('ajuda', CONF.ajuda); marcar('tela', CONF.tela);
     $('comoJogar').innerHTML = COMO[CONF.controle] + '<br>Sem celular: <b>Enter</b> entra, <b>Espaço</b> rebate, <b>← →</b> miram · <b>C</b> troca a câmera.';
@@ -1210,10 +1301,13 @@
   const opcao = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { fn(b.dataset[attr]); salvarConf(); atualizarMenu(); }));
   opcao('nivel', v => CONF.nivel = +v);
   opcao('pontos', v => CONF.alvoPontos = +v);
-  opcao('controle', v => CONF.controle = v);
+  opcao('controle', v => {
+    CONF.controle = v; CONF.camera = v === 'total' ? 1 : 0;      // o modo de camera liga a webcam sozinho
+    if (CONF.camera) ligarCamera(); else desligarCamera();
+  });
   opcao('ajuda', v => CONF.ajuda = +v);
   opcao('tela', v => CONF.tela = v);
-  opcao('camera', v => { CONF.camera = +v; if (CONF.camera) ligarCamera(); else desligarCamera(); });
+
   opcao('ganho', v => CONF.ganho = +v);
   $('abrirCam').addEventListener('click', abrirTesteCamera);
   $('fecharCam').addEventListener('click', fecharTesteCamera);
@@ -1240,8 +1334,7 @@
       return;
     }
     if (jogo.tela === 'menu') {
-      if (k === 'Y' && i >= 0) { iniciarCalib(j); return; }
-      if (k === 'X' && i >= 0) { abrirTesteCamera(); return; }
+      if ((k === 'Y' || k === 'X') && i >= 0) { abrirTesteCamera(); return; }
       if (k === 'A') { if (i < 0) entrar('celular', j); else comecar(); }
       else if (k === 'START' && i >= 0) comecar();
       else if (k === 'LEFT' || k === 'RIGHT') { CONF.nivel = clamp(CONF.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); salvarConf(); atualizarMenu(); }
@@ -1413,6 +1506,7 @@
   conectar();
   requestAnimationFrame(quadro);
   setInterval(() => { if (jogo.tela === 'menu') atualizarMenu(); atualizarLuzes(false); }, 1000);
+  CONF.camera = CONF.controle === 'total' ? 1 : 0;
   if (CONF.camera) ligarCamera();
 })();
 </script>

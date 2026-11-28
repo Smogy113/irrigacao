@@ -95,32 +95,21 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
 
 **Dois modos de controle** (escolha no menu do jogo):
 
-🎯 **Total** (padrão), parecido com os jogos de esporte do Switch:
-- **Ande pela quadra** com o analógico que aparece na tela do Modo Raquete do celular.
-- A raquete do jogo **copia o celular 1:1**: incline, gire e mova o celular para levar a raquete até a bola.
-- A bola só volta se **encostar na raquete**. A força e a direção vêm do movimento de verdade, e escovar para cima dá efeito.
-- **Segure o celular como uma raquete** (tela virada para a TV) e aperte **◎** para centralizar na posição de "pronto".
-- **Ajuda na mira:** Nenhuma (física pura, difícil), Média ou Alta (corrige a mira, a altura e anda um pouco até a bola).
-- Bater na bola antes de ela quicar do seu lado é ponto do adversário (se ela ia para fora, o ponto é seu).
-- **2 jogadores = tela dividida:** cada um vê o jogo por cima do próprio ombro.
-- **📐 Calibrar movimento** (recomendado): no menu do jogo, aperte **2** no celular e coloque a raquete
-  em 5 posições (pronto, direita, esquerda, alto, baixo), apertando **A** em cada uma. O jogo grava como
-  o seu celular fica girado em cada posição e, durante o jogo, coloca a raquete na mistura dessas posições.
-  Tem um teste ao vivo no final (como testar a zona morta de um analógico). Fica salvo para cada jogador.
-  > O celular mede **rotação**, não posição: a calibração aprende o *seu jeito de mover o braço*
-  > e estima onde a raquete está a partir disso. Mover o braço sem girar o celular não é detectado.
-- **📷 Webcam (posição real, estilo PlayStation Move):** com uma webcam no PC, a tela de cada celular
-  vira uma **luz colorida** (Lado 1 = magenta, Lado 2 = ciano) e a webcam acha onde ela está.
-  Mover o celular para os lados, para cima/baixo ou para frente/trás move a raquete de verdade,
-  e você pode **andar de verdade** pela sala. O giroscópio continua cuidando da rotação.
-  1. Coloque a webcam **em cima ou embaixo da TV**, olhando para onde vocês vão jogar.
-  2. No menu do jogo: **Webcam → 📷 Ligada** (o navegador pede permissão) e **Testar câmera**
-     (ou aperte **1** no celular no menu).
-  3. No celular: **brilho no máximo** e a **tela virada para a câmera** (pegada de raquete).
-  4. No teste, confira o círculo em volta do celular e a distância. Ajuste a **Sensibilidade** se precisar.
-  5. Aperte **◎** na posição de "pronto": é a partir dela que o movimento é medido.
-  - Dicas: evite objetos **magenta/ciano** e luz forte atrás de vocês; um ambiente meio escuro ajuda.
-    A distância (frente/trás) é a medida menos precisa. A tecla **V** mostra/esconde a câmera durante o jogo.
+📷 **Câmera** (padrão, estilo PlayStation Move), **sem giroscópio**:
+- Precisa de uma **webcam** no PC, em cima ou embaixo da TV, olhando para vocês.
+- A tela do celular vira uma **luz colorida** (Lado 1 = magenta, Lado 2 = ciano) com uma
+  **bolinha amarela no topo**. Brilho no máximo.
+- **Posição:** a webcam acha a tela; mover o celular move a raquete, e dá para **andar pela sala**.
+- **Inclinação:** vem da imagem da tela. Girar como volante inclina a raquete (a bolinha amarela mostra
+  o topo); inclinar para frente/trás ou virar para o lado "achata" a tela na imagem e a raquete inclina junto.
+  A câmera não distingue o *sentido* dessas viradas, então frente/trás usa a gravidade (acelerômetro,
+  que não acumula erro) e a virada para o lado aponta a raquete para o centro da mesa.
+- **Força:** vem da velocidade real do seu movimento.
+- Antes de jogar: **Testar câmera** (ou **2** no celular), fique na posição de pronto com a
+  **tela de frente para a câmera** e aperte **◎**. A seta amarela e a linha branca mostram a leitura.
+- **Ajuda na mira:** Nenhuma, Média ou Alta. Bater antes de quicar do seu lado é ponto do adversário.
+- **2 jogadores = tela dividida**, cada um vê por cima do próprio ombro.
+- Dicas: evite objetos **magenta, ciano ou amarelo** no fundo e luz forte atrás de vocês.
 
 🤖 **Automático** (mais fácil):
 - A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.
