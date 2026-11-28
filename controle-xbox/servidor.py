@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "1.8 (corrige 404 do localhost)"
+VERSAO = "1.9 (controle total + tela dividida)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -271,6 +271,7 @@ async def ws_handler(request):
                 pad.update()
                 if estado is not None:
                     estado.sticks["L" if d.get("k") == "L" else "R"] = (x, y)
+                await avisar_monitores({"t": "s", "j": jogador, "k": "L" if d.get("k") == "L" else "R", "x": x, "y": y})
             elif tipo == "g":  # gatilho
                 v = limitar(d.get("v"), 0.0, 1.0)
                 nome = "LT" if d.get("k") == "LT" else "RT"

@@ -15,7 +15,7 @@
   canvas { display: block; }
   .camada { position: fixed; pointer-events: none; }
 
-  #placar { top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch;
+  #placar { top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; z-index: 3;
             background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; overflow: hidden;
             backdrop-filter: blur(6px); font-variant-numeric: tabular-nums; }
   #placar .lado { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-width: 170px; }
@@ -27,23 +27,31 @@
   #placar .saque.on { background: var(--amarelo); box-shadow: 0 0 8px var(--amarelo); }
   #placar .meio { display: flex; align-items: center; padding: 0 6px; color: var(--fraco); font-size: 20px; }
 
-  #mensagem { top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center;
+  #mensagem { top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 3;
               font-size: clamp(30px, 6vw, 72px); font-weight: 900; letter-spacing: .02em;
               text-shadow: 0 4px 24px #000c; opacity: 0; transition: opacity .2s, transform .2s; }
   #mensagem small { display: block; font-size: .32em; font-weight: 600; opacity: .85; margin-top: 6px; }
   #mensagem.on { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-  #golpe { left: 50%; bottom: 90px; transform: translateX(-50%); font-size: 26px; font-weight: 800;
-           opacity: 0; transition: opacity .25s; text-shadow: 0 2px 12px #000; }
-  #golpe.on { opacity: 1; }
-  #dica { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 15px; color: var(--fraco);
+  .golpe { bottom: 90px; transform: translateX(-50%); font-size: 24px; font-weight: 800; left: 50%; z-index: 3;
+           opacity: 0; transition: opacity .25s; text-shadow: 0 2px 12px #000; white-space: nowrap; }
+  .golpe.on { opacity: 1; }
+  body.dividida #golpe0 { left: 25%; } body.dividida #golpe1 { left: 75%; }
+  body:not(.dividida) #golpe1 { bottom: 130px; }
+  #dica { left: 50%; bottom: 18px; transform: translateX(-50%); font-size: 15px; color: var(--fraco); z-index: 3;
           background: var(--painel); padding: 8px 16px; border-radius: 99px; border: 1px solid var(--borda);
           white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
+  #divisor { top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #0c0d10; display: none; z-index: 2; }
+  body.dividida #divisor { display: block; }
+  .rotulo { top: 74px; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 99px; display: none; z-index: 3;
+            background: var(--painel); border: 1px solid var(--borda); }
+  body.dividida .rotulo { display: block; }
+  #rotulo0 { left: 12px; color: var(--l1); } #rotulo1 { right: 12px; color: var(--l2); }
 
-  #menu { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto;
+  #menu { inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto; z-index: 5;
           background: radial-gradient(ellipse at center, #0c0d10aa, #0c0d10f2); padding: 16px; }
   #menu.oculto { display: none; }
   .caixa { background: #16181c; border: 1px solid var(--borda); border-radius: 18px; padding: 22px 24px;
-           width: min(720px, 100%); max-height: 100%; overflow: auto; }
+           width: min(760px, 100%); max-height: 100%; overflow: auto; }
   .caixa h1 { margin: 0 0 4px; font-size: 30px; }
   .caixa .sub { margin: 0 0 18px; color: var(--fraco); }
   .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -52,28 +60,32 @@
   .vaga h3 { margin: 0 0 6px; font-size: 14px; color: var(--fraco); text-transform: uppercase; letter-spacing: .06em; }
   .vaga .quem { font-size: 20px; font-weight: 700; }
   .vaga .obs { font-size: 13px; color: var(--fraco); margin-top: 4px; }
-  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
-  .linha > span { color: var(--fraco); margin-right: 4px; }
-  button { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--borda); background: #22252b;
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .linha > span { color: var(--fraco); margin-right: 4px; min-width: 130px; }
+  button { padding: 9px 15px; border-radius: 12px; border: 1px solid var(--borda); background: #22252b;
            color: var(--texto); font-size: 15px; cursor: pointer; }
   button.sel { background: var(--verde); border-color: var(--verde); color: #fff; }
   button.grande { font-size: 18px; font-weight: 700; padding: 12px 22px; background: var(--verde); border-color: var(--verde); }
   button:disabled { opacity: .4; cursor: default; }
   .celulares { margin-top: 14px; font-size: 14px; color: var(--fraco); }
   .celulares b { color: var(--texto); }
-  .como { margin-top: 18px; font-size: 14px; color: var(--fraco); line-height: 1.55; }
+  .como { margin-top: 16px; font-size: 14px; color: var(--fraco); line-height: 1.55; }
   .como b { color: var(--texto); }
   @media (max-width: 560px) { .lados { grid-template-columns: 1fr; } #placar .lado { min-width: 0; padding: 6px 10px; } }
 </style>
 </head>
 <body>
+<div id="divisor" class="camada"></div>
+<div id="rotulo0" class="camada rotulo">Lado 1</div>
+<div id="rotulo1" class="camada rotulo">Lado 2</div>
 <div id="placar" class="camada">
   <div class="lado l1"><span class="saque" id="saque0"></span><span class="nome" id="nome0">Lado 1</span><span class="pts" id="pts0">0</span></div>
   <div class="meio">–</div>
   <div class="lado l2"><span class="saque" id="saque1"></span><span class="nome" id="nome1">Lado 2</span><span class="pts" id="pts1">0</span></div>
 </div>
 <div id="mensagem" class="camada"></div>
-<div id="golpe" class="camada"></div>
+<div id="golpe0" class="camada golpe"></div>
+<div id="golpe1" class="camada golpe"></div>
 <div id="dica" class="camada">Conectando ao servidor…</div>
 
 <div id="menu" class="camada">
@@ -84,6 +96,12 @@
       <div class="vaga l1" id="vaga0"><h3>Lado 1</h3><div class="quem">Aperte <b>A</b> no celular</div><div class="obs">ou Enter no teclado</div></div>
       <div class="vaga l2" id="vaga1"><h3>Lado 2</h3><div class="quem">Computador</div><div class="obs">Um amigo aperta <b>A</b> para entrar</div></div>
     </div>
+    <div class="linha"><span>Controle:</span>
+      <button data-controle="total">🎯 Total (anda e move a raquete)</button><button data-controle="auto">🤖 Automático (só balança)</button></div>
+    <div class="linha" id="linhaAjuda"><span>Ajuda na mira:</span>
+      <button data-ajuda="0">Nenhuma</button><button data-ajuda="1">Média</button><button data-ajuda="2">Alta</button></div>
+    <div class="linha" id="linhaTela"><span>Tela (2 jogadores):</span>
+      <button data-tela="dividida">◧ Dividida</button><button data-tela="unica">▭ Única (de lado)</button></div>
     <div class="linha" id="linhaNivel"><span>Computador:</span>
       <button data-nivel="0">Fácil</button><button data-nivel="1">Normal</button><button data-nivel="2">Difícil</button></div>
     <div class="linha"><span>Partida até:</span>
@@ -91,14 +109,7 @@
     <div class="linha"><button class="grande" id="comecar" disabled>Começar</button>
       <button id="trocar">⇄ Trocar lados</button><button id="limpar">Esvaziar</button></div>
     <div class="celulares" id="listaCel">Nenhum celular conectado.</div>
-    <div class="como">
-      <b>Como jogar:</b> segure o celular como uma raquete e aperte <b>◎</b> (ou <b>A</b>) para centralizar.
-      A raquete vai sozinha até a bola: você só <b>balança</b>.<br>
-      • <b>Na hora certa</b> = bola reta · <b>adiantado</b> = vai para a esquerda · <b>atrasado</b> = para a direita<br>
-      • <b>Gire</b> a raquete para mirar · balanço <b>forte</b> = bola rápida · de <b>baixo para cima</b> = efeito (topspin)<br>
-      • <b>Saque:</b> balance quando a bola estiver na sua mão · <b>+</b> pausa · <b>C</b> troca a câmera<br>
-      Sem celular: <b>Espaço</b> rebate, <b>← →</b> miram.
-    </div>
+    <div class="como" id="comoJogar"></div>
   </div>
 </div>
 
@@ -109,12 +120,21 @@
   // ======================= Medidas oficiais (metros) =======================
   const COMP = 2.74, LARG = 1.525, METADE = COMP / 2, REDE = 0.1525, ALT_MESA = 0.76;
   const RAIO = 0.022, G = 9.81, ELAST = 0.88, PISO = -ALT_MESA;
-  const Z_IDEAL = 1.5, Z_MIN = 0.8, Z_MAX = 2.3;   // zona de rebatida (distancia da rede)
-  const LIMIAR_GIRO = 240;                          // graus/s para contar como balanco
+  const Z_IDEAL = 1.5, Z_MIN = 0.8, Z_MAX = 2.3;   // zona de rebatida do modo automatico
+  const LIMIAR_GIRO = 240;                          // graus/s para contar como balanco (modo automatico)
+  // Corpo e braco (modo total). Alturas medidas a partir do tampo da mesa.
+  const OMBRO_Y = 0.32, OMBRO_LADO = 0.2, BRACO = 0.5, LAMINA = 0.2, VEL_ANDAR = 3.0;
+  const DIST_MIN = 1.5, DIST_MAX = 3.4, X_MAX = 1.9;
   const NIVEIS = [
     { nome: 'Fácil',   erro: 0.7,  vel: 2.4, falha: 0.20, forca: [0.15, 0.45] },
     { nome: 'Normal',  erro: 0.5,  vel: 3.4, falha: 0.11, forca: [0.3, 0.7] },
     { nome: 'Difícil', erro: 0.36, vel: 5.0, falha: 0.06, forca: [0.5, 0.95] },
+  ];
+  // mira = quanto a jogada e corrigida para cair na mesa; raio = tamanho util da raquete; mover = ajuda para andar ate a bola
+  const AJUDAS = [
+    { nome: 'Nenhuma', mira: 0.1,  raio: 0.11, mover: 0 },
+    { nome: 'Média',   mira: 0.55, raio: 0.15, mover: 0.3 },
+    { nome: 'Alta',    mira: 0.85, raio: 0.2,  mover: 0.65 },
   ];
 
   const $ = id => document.getElementById(id);
@@ -122,6 +142,15 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const aleat = (a, b) => a + Math.random() * (b - a);
   const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  // matrizes 3x3 simples (arrays de linhas)
+  const mul3 = (A, B) => A.map(l => [0, 1, 2].map(c => l[0] * B[0][c] + l[1] * B[1][c] + l[2] * B[2][c]));
+  const mulT = (A, B) => A.map(l => [0, 1, 2].map(c => l[0] * B[c][0] + l[1] * B[c][1] + l[2] * B[c][2]));   // A * B^T
+  const mul3v = (A, v) => V3(A[0][0] * v[0] + A[0][1] * v[1] + A[0][2] * v[2], A[1][0] * v[0] + A[1][1] * v[1] + A[1][2] * v[2], A[2][0] * v[0] + A[2][1] * v[1] + A[2][2] * v[2]);
+
+  const CONF = { controle: 'total', ajuda: 1, tela: 'dividida', nivel: 1, alvoPontos: 11 };
+  try { Object.assign(CONF, JSON.parse(localStorage.getItem('pingpong-conf') || '{}')); } catch (_) {}
+  const salvarConf = () => { try { localStorage.setItem('pingpong-conf', JSON.stringify(CONF)); } catch (_) {} };
 
   // ======================= Cena 3D =======================
   if (!window.THREE) { $('dica').textContent = 'Erro: não carregou o motor 3D (static/vendor/three.min.js).'; return; }
@@ -133,22 +162,20 @@
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x101218);
   cena.fog = new THREE.Fog(0x101218, 7, 16);
-  const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 50);
+  const cameras = [new THREE.PerspectiveCamera(50, 1, 0.05, 50), new THREE.PerspectiveCamera(50, 1, 0.05, 50)];
 
   cena.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1c22, 0.75));
   const sol = new THREE.DirectionalLight(0xffffff, 0.85);
   sol.position.set(1.5, 4, 2); sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
-  Object.assign(sol.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 10 });
+  Object.assign(sol.shadow.camera, { left: -3, right: 3, top: 4, bottom: -4, near: 0.5, far: 10 });
   cena.add(sol);
 
-  // chao
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.95 }));
   chao.rotation.x = -Math.PI / 2; chao.position.y = PISO; chao.receiveShadow = true; cena.add(chao);
-  const marcas = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.25, 64), new THREE.MeshBasicMaterial({ color: 0x343844 }));
-  marcas.rotation.x = -Math.PI / 2; marcas.position.y = PISO + 0.002; cena.add(marcas);
+  const quadra = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 8.4), new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.9 }));
+  quadra.rotation.x = -Math.PI / 2; quadra.position.y = PISO + 0.001; quadra.receiveShadow = true; cena.add(quadra);
 
-  // mesa
   const matMesa = new THREE.MeshStandardMaterial({ color: 0x1d4f8f, roughness: 0.55 });
   const tampo = new THREE.Mesh(new THREE.BoxGeometry(LARG, 0.03, COMP), matMesa);
   tampo.position.y = -0.015; tampo.receiveShadow = true; tampo.castShadow = true; cena.add(tampo);
@@ -161,7 +188,6 @@
     const pe = new THREE.Mesh(new THREE.BoxGeometry(0.05, ALT_MESA - 0.03, 0.05), matPe);
     pe.position.set(x, PISO + (ALT_MESA - 0.03) / 2, z); pe.castShadow = true; cena.add(pe);
   }
-  // rede
   const rede = new THREE.Mesh(new THREE.PlaneGeometry(LARG + 0.3, REDE),
     new THREE.MeshStandardMaterial({ color: 0x0b0c10, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
   rede.position.set(0, REDE / 2, 0); cena.add(rede);
@@ -172,7 +198,6 @@
     poste.position.set(x, REDE / 2, 0); cena.add(poste);
   }
 
-  // bola + sombra + rastro
   const bolaMesh = new THREE.Mesh(new THREE.SphereGeometry(RAIO * 1.35, 20, 14),
     new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0x552200, roughness: 0.35 }));
   bolaMesh.castShadow = true; cena.add(bolaMesh);
@@ -183,24 +208,38 @@
   const rastro = new THREE.Line(rastroGeo, new THREE.LineBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0.35 }));
   cena.add(rastro);
 
-  // raquetes
+  // Raquete: origem no centro da lamina, face vermelha para +z, cabo para -y
   function criarRaquete(cor) {
     const g = new THREE.Group();
-    const lamina = new THREE.Group();
     const frente = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.006, 32), new THREE.MeshStandardMaterial({ color: cor, roughness: 0.6 }));
     const verso = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.006, 32), new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.7 }));
     frente.rotation.x = verso.rotation.x = Math.PI / 2;
     frente.position.z = 0.004; verso.position.z = -0.004;
-    lamina.add(frente, verso);
     const cabo = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.025), new THREE.MeshStandardMaterial({ color: 0xc9a06a, roughness: 0.8 }));
     cabo.position.y = -0.13;
-    g.add(lamina, cabo);
+    g.add(frente, verso, cabo);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.transparent = true; } });
     g.scale.setScalar(1.45);   // um pouco maior que a real, para enxergar bem na TV
     const pivo = new THREE.Group(); pivo.add(g); cena.add(pivo);
-    pivo.userData.modelo = g;
     pivo.userData.transparencia = v => g.traverse(o => { if (o.isMesh) o.material.opacity = v; });
     return pivo;
+  }
+  // Boneco simples do jogador (corpo, cabeca e braco)
+  function criarAvatar(cor) {
+    const mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.7, transparent: true });
+    const pele = new THREE.MeshStandardMaterial({ color: 0xe8c39e, roughness: 0.8, transparent: true });
+    const corpo = new THREE.Group();
+    const altCorpo = OMBRO_Y - PISO;
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, altCorpo, 16), mat);
+    tronco.position.y = PISO + altCorpo / 2;
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), pele);
+    cabeca.position.y = OMBRO_Y + 0.17;
+    corpo.add(tronco, cabeca);
+    corpo.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const braco = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 1, 10), pele);
+    braco.castShadow = true;
+    cena.add(corpo, braco);
+    return { corpo, braco, mats: [mat, pele] };
   }
 
   // ======================= Audio =======================
@@ -217,7 +256,7 @@
       g.gain.exponentialRampToValueAtTime(0.25 * clamp(intensidade, 0.3, 1.2), t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.0001, t + (tipo === 'ponto' ? 0.35 : 0.09));
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.4);
-      if (tipo === 'raquete') {     // "estalo" da borracha
+      if (tipo === 'raquete') {
         const n = audio.createBufferSource(), b = audio.createBuffer(1, 2205, 44100), d = b.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 180);
         const gn = audio.createGain(); gn.gain.value = 0.35 * clamp(intensidade, 0.3, 1.2);
@@ -228,33 +267,36 @@
   addEventListener('pointerdown', () => { if (audio && audio.state === 'suspended') audio.resume(); });
 
   // ======================= Celulares (giroscopio) =======================
-  // Orientacao integrada do giroscopio, com a inclinacao corrigida pela gravidade (filtro de Mahony)
+  const RAD = Math.PI / 180;
   const qMul = (a, b) => [a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3], a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
                           a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1], a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]];
   const qNorm = q => { const n = Math.hypot(...q) || 1; return q.map(v => v / n); };
-  function qMat(q) {
+  function qMat(q) {   // corpo do celular -> mundo (Z = cima)
     const [w, x, y, z] = q;
     return [[1 - 2*(y*y + z*z), 2*(x*y - w*z), 2*(x*z + w*y)], [2*(x*y + w*z), 1 - 2*(x*x + z*z), 2*(y*z - w*x)], [2*(x*z - w*y), 2*(y*z + w*x), 1 - 2*(x*x + y*y)]];
   }
-  const celulares = new Map();   // numero do jogador -> estado do celular
+  const celulares = new Map();
   function cel(j) {
-    if (!celulares.has(j)) celulares.set(j, { j, q: [1, 0, 0, 0], q0: [1, 0, 0, 0], ultimoTs: null, swing: null, golpes: [], ativo: 0 });
+    if (!celulares.has(j)) celulares.set(j, { j, q: [1, 0, 0, 0], q0: [1, 0, 0, 0], C: null, w: [0, 0, 0], ultimoTs: null, swing: null, golpes: [], ativo: 0, stick: [0, 0] });
     return celulares.get(j);
   }
+  const temMovimento = c => c && performance.now() - c.ativo < 1500;
+
   function movimento(c, a, r, ts) {
     const dt = c.ultimoTs == null ? 0 : clamp((ts - c.ultimoTs) / 1000, 0, 0.1);
     c.ultimoTs = ts; c.ativo = performance.now();
-    const RAD = Math.PI / 180;
-    let w = [r[1] * RAD, r[2] * RAD, r[0] * RAD];
+    c.w = [r[1] * RAD, r[2] * RAD, r[0] * RAD];        // giro no corpo do celular (rad/s): x, y, z
+    let w = c.w.slice();
     const na = Math.hypot(...a);
-    if (na > 0.6 * G && na < 1.4 * G) {
+    if (na > 0.6 * G && na < 1.4 * G) {               // corrige a inclinacao com a gravidade (Mahony)
       const m = qMat(c.q), cima = [m[2][0], m[2][1], m[2][2]], an = a.map(v => v / na);
       const e = [an[1]*cima[2] - an[2]*cima[1], an[2]*cima[0] - an[0]*cima[2], an[0]*cima[1] - an[1]*cima[0]];
       w = w.map((v, i) => v + 1.5 * e[i]);
     }
     if (dt > 0) c.q = qNorm(c.q.map((v, i) => v + 0.5 * dt * qMul(c.q, [0, ...w])[i]));
+    if (!c.C) centralizar(c);
 
-    // Detector de balanco: pega o pico da velocidade de giro
+    // detector de balanco (usado no modo automatico)
     const mag = Math.hypot(r[0], r[1], r[2]), agora = performance.now();
     if (!c.swing) {
       if (mag > LIMIAR_GIRO && agora - (c.fimSwing || 0) > 250) c.swing = { pico: mag, beta: r[1], inicio: agora, tPico: agora };
@@ -263,81 +305,103 @@
       if (mag < c.swing.pico * 0.65 || agora - c.swing.inicio > 300) {
         c.golpes.push({ forca: clamp((c.swing.pico - LIMIAR_GIRO) / 700, 0, 1), spin: clamp(1.6 * c.swing.beta / c.swing.pico, -1, 1), tPico: c.swing.tPico });
         c.swing = null; c.fimSwing = agora;
-      } else if (c.aoBalancar) {
-        // golpe imediato se a bola esta na zona e saindo dela (nao espera o pico terminar)
-        c.aoBalancar();
       }
     }
   }
-  function centralizar(c) { c.q0 = c.q.slice(); }
-  // Rotacao da raquete em relacao a pose "centralizada", no mundo do celular (X dir, Y frente/TV, Z cima)
-  function rotacaoRelativa(c) {
-    const R = qMat(c.q), R0 = qMat(c.q0), D = [[0,0,0],[0,0,0],[0,0,0]];
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) for (let m = 0; m < 3; m++) D[i][k] += R[i][m] * R0[k][m];
-    return D;
+  // Centralizar: a pose atual vira a pose de "pronto" e a direcao para onde aponta vira "frente"
+  function centralizar(c) {
+    c.q0 = c.q.slice();
+    const R0 = qMat(c.q0);
+    let fx = R0[0][1] + R0[0][2], fy = R0[1][1] + R0[1][2];      // topo + tela do celular, no plano horizontal
+    const n = Math.hypot(fx, fy);
+    if (n < 0.2) { fx = 0; fy = 1; } else { fx /= n; fy /= n; }
+    c.C = [[fy, -fx, 0], [fx, fy, 0], [0, 0, 1]];                // linhas: direita, frente, cima
+  }
+  // celular -> mundo do jogo de um lado (x = direita*s, y = cima, z = -frente*s)
+  function matJogo(c, s) {
+    const CR = mul3(c.C, qMat(c.q));
+    return [[s * CR[0][0], s * CR[0][1], s * CR[0][2]], CR[2].slice(), [-s * CR[1][0], -s * CR[1][1], -s * CR[1][2]]];
+  }
+  function matJogo0(c, s) {
+    const CR = mul3(c.C, qMat(c.q0));
+    return [[s * CR[0][0], s * CR[0][1], s * CR[0][2]], CR[2].slice(), [-s * CR[1][0], -s * CR[1][1], -s * CR[1][2]]];
   }
 
   // ======================= Estado do jogo =======================
-  const jogadores = [
-    { lado: 0, s: 1, tipo: 'cpu', j: null, nome: 'Lado 1', pontos: 0, x: 0, y: 0.25, raquete: criarRaquete(0xd8322a), anim: 0, mira: 0 },
-    { lado: 1, s: -1, tipo: 'cpu', j: null, nome: 'Computador', pontos: 0, x: 0, y: 0.25, raquete: criarRaquete(0x2a6ed8), anim: 0, mira: 0 },
-  ];
+  function novoJogador(lado, cor) {
+    const s = lado === 0 ? 1 : -1;
+    return { lado, s, cor, tipo: 'cpu', j: null, nome: '', pontos: 0, x: 0, y: 0.25, anim: 0, mira: 0,
+             corpo: { x: 0, dist: 2.0, vx: 0, vz: 0 }, ombro: V3(), mao: V3(), lamina: V3(), normal: V3(0, 0, -s), velLamina: V3(),
+             dnAnt: null, espera: 0, total: false, raquete: criarRaquete(cor), avatar: criarAvatar(cor) };
+  }
+  const jogadores = [novoJogador(0, 0xd8322a), novoJogador(1, 0x2a6ed8)];
   jogadores[0].tipo = 'vazio';
-  const bola = { p: new THREE.Vector3(0, 0.3, 1.5), v: new THREE.Vector3(), spin: 0, ativa: false };
-  const jogo = {
-    tela: 'menu', fase: 'saque', sacador: 0, primeiroSacador: 0, ultimo: 0, tocouRede: false,
-    nivel: 1, alvoPontos: 11, tempoFase: 0, pausado: false, camera: 'atras', cpu: null, rastro: [],
-    log: [], rebatidas: 0,
-  };
-  window.__jogo = { jogo, bola, jogadores, celulares };   // para testes
+  const bola = { p: V3(0, 0.3, 1.5), v: V3(), spin: 0, ativa: false };
+  const jogo = { tela: 'menu', fase: 'saque', sacador: 0, primeiroSacador: 0, ultimo: 0, tocouRede: false,
+                 tempoFase: 0, pausado: false, camera: 'atras', cpu: null, rastro: [], log: [], rebatidas: 0 };
+  window.__jogo = { jogo, bola, jogadores, celulares, CONF };
 
   const outro = i => 1 - i;
   const ladoDe = z => (z > 0 ? 0 : 1);
   const nomeLado = i => jogadores[i].nome;
+  const ajuda = () => AJUDAS[CONF.ajuda];
+  const modoTotal = jog => CONF.controle === 'total' && jog.tipo === 'celular' && temMovimento(celulares.get(jog.j));
 
-  // ======================= Golpes =======================
-  // Calcula a velocidade para a bola cair no ponto alvo do outro lado em T segundos
+  // ======================= Trajetorias =======================
   function trajetoria(p0, alvo, T, gEf) {
-    return new THREE.Vector3((alvo.x - p0.x) / T, (RAIO - p0.y + 0.5 * gEf * T * T) / T, (alvo.z - p0.z) / T);
+    return V3((alvo.x - p0.x) / T, (RAIO - p0.y + 0.5 * gEf * T * T) / T, (alvo.z - p0.z) / T);
   }
   function alturaNaRede(p0, v, gEf) {
     if (Math.sign(v.z) === Math.sign(p0.z) || v.z === 0) return -1;
     const t = -p0.z / v.z;
     return p0.y + v.y * t - 0.5 * gEf * t * t;
   }
+  function comRede(p0, alvo, T, gEf, folga) {   // aumenta o tempo de voo ate passar a rede
+    let v = trajetoria(p0, alvo, T, gEf);
+    for (let k = 0; k < 14 && alturaNaRede(p0, v, gEf) < REDE + RAIO + folga; k++) { T *= 1.07; v = trajetoria(p0, alvo, T, gEf); }
+    return v;
+  }
 
+  // A trajetoria passa a rede e o primeiro quique e na mesa do adversario?
+  function caiNaMesa(p0, v, gEf, s) {
+    if (v.z * s >= 0) return false;                                   // nao vai para o outro lado
+    if (alturaNaRede(p0, v, gEf) < REDE + RAIO + 0.012) return false;
+    const dy = p0.y - RAIO, disc = v.y * v.y + 2 * gEf * Math.max(0, dy);
+    const t = (v.y + Math.sqrt(disc)) / gEf, x = p0.x + v.x * t, z = p0.z + v.z * t;
+    return Math.abs(x) < LARG / 2 - 0.03 && -z * s > 0.05 && -z * s < METADE - 0.03;
+  }
+
+  // Golpe "automatico" (computador, teclado e modo automatico): tempo do balanco decide a direcao
   function rebater(i, forca, tempo, mira, spin) {
     const jog = jogadores[i], s = jog.s;
-    const erro = Math.max(0, Math.abs(tempo) - 0.35);
-    const ruim = Math.abs(tempo) > 1.15;
-    // direita/esquerda do ponto de vista de quem rebate
+    const erro = Math.max(0, Math.abs(tempo) - 0.35), ruim = Math.abs(tempo) > 1.15;
     let dir = tempo * 0.42 + mira * 0.55 + gauss() * (0.03 + 0.14 * erro) + (ruim ? gauss() * 0.5 : 0);
     let prof = 0.35 + 0.55 * forca + gauss() * (0.04 + 0.12 * erro) + (ruim ? aleat(-0.3, 0.6) : 0);
-    dir = clamp(dir, -1.4, 1.4);
     const alvo = { x: s * clamp(dir, -1.4, 1.4) * (LARG / 2), z: -s * clamp(prof, 0.12, 2.2) * METADE * 0.9 };
     const gEf = G * (1 + 0.45 * spin);
-    let T = lerp(0.72, 0.36, forca) * (0.85 + 0.25 * Math.abs(bola.p.z - alvo.z) / COMP);
-    let v = trajetoria(bola.p, alvo, T, gEf);
-    if (!ruim) {   // ajuda a passar a rede quando o golpe foi bom
-      for (let k = 0; k < 12 && alturaNaRede(bola.p, v, gEf) < REDE + 0.035 + erro * 0.05; k++) { T *= 1.07; v = trajetoria(bola.p, alvo, T, gEf); }
-    }
-    bola.v.copy(v); bola.spin = spin;
-    jogo.ultimo = i; jogo.fase = 'voo'; jogo.tocouRede = false; jogo.rebatidas++;
-    jog.anim = 1;
-    som('raquete', 0.5 + forca * 0.7);
-    if (jog.tipo === 'celular') vibrarCelular(jog.j, 30 + Math.round(forca * 50));
+    const T = lerp(0.72, 0.36, forca) * (0.85 + 0.25 * Math.abs(bola.p.z - alvo.z) / COMP);
+    const v = ruim ? trajetoria(bola.p, alvo, T, gEf) : comRede(bola.p, alvo, T, gEf, 0.015 + erro * 0.05);
+    concluirGolpe(i, v, spin, 0.5 + forca * 0.7);
     if (jog.tipo !== 'cpu') {
       const txt = Math.abs(tempo) < 0.3 ? '✨ Perfeito!' : tempo < 0 ? '⏪ Adiantado' : '⏩ Atrasado';
       mostrarGolpe(`${txt}${forca > 0.7 ? ' · 💥 Forte' : ''}${spin > 0.4 ? ' · 🌀 Efeito' : ''}`, i);
     }
   }
+  function concluirGolpe(i, v, spin, intensidade) {
+    const jog = jogadores[i];
+    bola.v.copy(v); bola.spin = spin; bola.ativa = true;
+    jogo.ultimo = i; jogo.fase = 'voo'; jogo.tocouRede = false; jogo.rebatidas++;
+    jog.anim = 1; jog.espera = 0.25;
+    som('raquete', intensidade);
+    if (jog.tipo === 'celular') vibrarCelular(jog.j, 25 + Math.round(clamp(intensidade, 0, 1.2) * 45));
+  }
 
-  // Saque: primeiro quique do proprio lado, depois do outro (procura a melhor trajetoria)
+  // Saque: primeiro quique do proprio lado, depois do outro
   function sacar(i, forca, mira) {
     const jog = jogadores[i], s = jog.s, p0 = bola.p.clone();
     const alvoZ = -s * (0.45 + 0.6 * forca) * METADE;
     let melhor = null;
-    for (let z1f = 0.25; z1f <= 1.05; z1f += 0.05) for (let T1 = 0.16; T1 <= 0.52; T1 += 0.02) {
+    for (let z1f = 0.25; z1f <= 1.05; z1f += 0.05) for (let T1 = 0.16; T1 <= 0.6; T1 += 0.02) {
       const z1 = s * z1f * METADE * 0.95, vz = (z1 - p0.z) / T1, vy = (RAIO - p0.y + 0.5 * G * T1 * T1) / T1;
       const vyImp = vy - G * T1; if (vyImp >= 0) continue;
       const vy2 = -ELAST * vyImp, T2 = 2 * vy2 / G, z2 = z1 + vz * T2;
@@ -352,14 +416,13 @@
     bola.v.set((alvoX - p0.x) / melhor.T, melhor.vy, melhor.vz);
     bola.spin = 0; bola.ativa = true;
     jogo.ultimo = i; jogo.fase = 'saque1'; jogo.tocouRede = false;
-    dica('Balance quando a bola chegar perto · ◎ centraliza a raquete · + pausa');
-    jog.anim = 1;
+    jog.anim = 1; jog.espera = 0.3;
     som('raquete', 0.6 + forca * 0.4);
     if (jog.tipo === 'celular') vibrarCelular(jog.j, 35);
+    dica(CONF.controle === 'total' ? 'Ande com o analógico · leve a raquete até a bola · ◎ centraliza' : 'Balance quando a bola chegar perto · ◎ centraliza a raquete');
   }
 
-  // Tentativa de golpe de um jogador humano (celular ou teclado)
-  // atraso = segundos desde o pico do balanco (o golpe so e confirmado depois do pico)
+  // ---- modo automatico: balanco = tentativa de golpe ----
   function tentarGolpe(i, forca, spin, atraso = 0) {
     if (jogo.tela !== 'jogo' || jogo.pausado) return;
     const jog = jogadores[i];
@@ -378,6 +441,75 @@
     if (jogo.fase !== 'recebido' || jogo.ultimo === i) return false;
     const zs = bola.p.z * jogadores[i].s;
     return zs > Z_MIN && zs < Z_MAX && bola.p.y > -0.3 && bola.v.z * jogadores[i].s > 0;
+  }
+
+  // ---- modo total: a bola bate de verdade na raquete ----
+  function colidir(jog, tOff) {
+    if (jog.espera > 0) return;
+    const n = jog.normal, c = jog.lamina.clone().addScaledVector(jog.velLamina, tOff), raio = ajuda().raio;
+    const d = bola.p.clone().sub(c), dn = d.dot(n);
+    const plano = d.clone().addScaledVector(n, -dn);
+    let ponto = null, ladoAntes = Math.sign(dn) || 1;
+    if (Math.abs(dn) < RAIO + 0.012 && plano.length() < raio) ponto = plano;
+    else if (jog.dnAnt !== null && Math.sign(dn) !== Math.sign(jog.dnAnt)) {
+      // colisao continua: a bola cruzou o plano da raquete entre duas checagens -> acha o ponto do cruzamento
+      const f = jog.dnAnt / (jog.dnAnt - dn);
+      const noCruzamento = jog.planoAnt.clone().lerp(plano, f);
+      if (noCruzamento.length() < raio) { ponto = noCruzamento; ladoAntes = Math.sign(jog.dnAnt); }
+    }
+    if (window.__jogo.depurar) window.__jogo.depurar.push({ f: jogo.fase, dn: +dn.toFixed(3), plano: +plano.length().toFixed(3), cruzou: !!ponto, v: +jog.velLamina.length().toFixed(2) });
+    jog.dnAnt = plano.length() < 0.6 ? dn : null;
+    jog.planoAnt = plano;
+    if (!ponto) return;
+    const ns = n.clone().multiplyScalar(ladoAntes);          // face do lado de onde a bola veio
+    const vrel = bola.v.clone().sub(jog.velLamina);
+    const vn = vrel.dot(ns);
+    if (vn > 0.05) return;                                    // bola ja se afastando da face
+    const vN = ns.clone().multiplyScalar(vn), vT = vrel.clone().sub(vN);
+    const vPhys = jog.velLamina.clone().addScaledVector(vN, -0.82).addScaledVector(vT, 0.75);
+    if (vPhys.length() > 22) vPhys.setLength(22);
+    const spin = clamp(-vT.y / 4, -1, 1);                    // raquete subindo em relacao a bola = topspin
+    bola.p.copy(c).addScaledVector(ns, RAIO + 0.014).add(ponto);
+    jog.dnAnt = null;
+    aoContato(jog.lado, vPhys, spin);
+  }
+  function aoContato(i, vPhys, spin) {
+    const jog = jogadores[i], f = jogo.fase, s = jog.s;
+    if (window.__jogo.eventos) window.__jogo.eventos.push({ e: 'contato', i, fase: f, ult: jogo.ultimo, p: bola.p.toArray().map(x => +x.toFixed(2)) });
+    if (f === 'saque') {
+      if (jogo.sacador !== i || jogo.tempoFase < 0.4) return;
+      const forca = clamp(vPhys.length() / 9, 0.1, 1);
+      const mira = clamp(s * vPhys.x / Math.max(1, Math.abs(vPhys.z)) * 1.5, -1, 1);
+      sacar(i, forca, mira);
+      return;
+    }
+    if (f === 'fim') { bola.v.copy(vPhys); bola.ativa = true; jog.espera = 0.25; som('raquete', 0.4); return; }
+    if (jogo.ultimo === i) return;                         // a propria bola indo embora
+    if (f === 'recebido') { golpeFisico(i, vPhys, spin); return; }
+    // ainda nao quicou do meu lado (voo / saque)
+    const sobreMinhaMesa = Math.abs(bola.p.x) <= LARG / 2 && bola.p.z * s > 0 && bola.p.z * s <= METADE;
+    bola.v.copy(vPhys); jog.espera = 0.25; som('raquete', 0.5);
+    if (sobreMinhaMesa) ponto(i, 'Tocou antes de quicar'); else ponto(jogo.ultimo, 'A bola ia para fora');
+  }
+  function golpeFisico(i, vPhys, spin) {
+    const jog = jogadores[i], s = jog.s, aj = ajuda();
+    const gEf = G * (1 + 0.45 * spin);
+    // onde a bola cairia so com a fisica
+    const dy = bola.p.y - RAIO, disc = vPhys.y * vPhys.y + 2 * gEf * Math.max(0, dy);
+    const tq = (vPhys.y + Math.sqrt(disc)) / gEf;
+    const L = bola.p.clone().addScaledVector(vPhys, tq);
+    // ajuda: puxa o ponto de queda para dentro da mesa do adversario
+    const alvo = { x: clamp(L.x, -0.66, 0.66), z: -s * clamp(-s * L.z, 0.25, 1.25) };
+    const horiz = Math.hypot(vPhys.x, vPhys.z);
+    const T = clamp(Math.hypot(alvo.x - bola.p.x, alvo.z - bola.p.z) / Math.max(2.5, horiz), 0.3, 0.95);
+    const vAjuda = comRede(bola.p, alvo, T, gEf, 0.015);
+    let v = vPhys.clone().lerp(vAjuda, aj.mira);
+    // com ajuda media/alta: aumenta a correcao ate a bola passar a rede e cair do outro lado
+    if (aj.mira >= 0.5) for (let w = aj.mira; w <= 1.0001 && !caiNaMesa(bola.p, v, gEf, s); w += 0.05) v = vPhys.clone().lerp(vAjuda, Math.min(1, w));
+    if (window.__jogo.golpes) window.__jogo.golpes.push({ i, p: bola.p.toArray().map(x => +x.toFixed(2)), vPhys: vPhys.toArray().map(x => +x.toFixed(1)), v: v.toArray().map(x => +x.toFixed(1)), ok: caiNaMesa(bola.p, v, gEf, s), rede: +alturaNaRede(bola.p, v, gEf).toFixed(3) });
+    concluirGolpe(i, v, spin, clamp(v.length() / 10, 0.3, 1.2));
+    const kmh = Math.round(v.length() * 3.6);
+    mostrarGolpe(`🏓 ${kmh} km/h${spin > 0.4 ? ' · 🌀 Topspin' : spin < -0.4 ? ' · ↩ Corte' : ''}`, i);
   }
 
   // ======================= Regras =======================
@@ -403,9 +535,8 @@
     som('ponto');
     atualizarPlacar();
     const [a, b] = [jogadores[0].pontos, jogadores[1].pontos];
-    const fimJogo = (a >= jogo.alvoPontos || b >= jogo.alvoPontos) && Math.abs(a - b) >= 2;
-    if (fimJogo) {
-      mostrarMensagem(`🏆 ${nomeLado(venc)} venceu!`, `${a} × ${b} · A (ou Enter) joga de novo · − (ou M) volta ao menu`, 99);
+    if ((a >= CONF.alvoPontos || b >= CONF.alvoPontos) && Math.abs(a - b) >= 2) {
+      mostrarMensagem(`🏆 ${nomeLado(venc)} venceu!`, `${a} × ${b} · A (ou Enter) joga de novo · − (ou M) volta ao menu`, 999);
       jogo.tela = 'fimJogo';
     } else {
       mostrarMensagem(`Ponto: ${nomeLado(venc)}`, motivo, 1.5);
@@ -414,31 +545,35 @@
   }
   function proximoSaque() {
     const t = jogadores[0].pontos + jogadores[1].pontos;
-    const deuce = jogadores[0].pontos >= jogo.alvoPontos - 1 && jogadores[1].pontos >= jogo.alvoPontos - 1;
+    const deuce = jogadores[0].pontos >= CONF.alvoPontos - 1 && jogadores[1].pontos >= CONF.alvoPontos - 1;
     jogo.sacador = (jogo.primeiroSacador + (deuce ? t : Math.floor(t / 2))) % 2;
     jogo.fase = 'saque'; jogo.tempoFase = 0; jogo.tocouRede = false;
     bola.ativa = false; bola.v.set(0, 0, 0); bola.spin = 0; jogo.rastro = []; jogo.rebatidas = 0;
     jogo.cpu = null;
     atualizarPlacar();
     const sac = jogadores[jogo.sacador];
-    dica(sac.tipo === 'cpu' ? `${sac.nome} vai sacar…` : `${sac.nome}: balance a raquete para sacar`);
+    if (sac.tipo === 'cpu') dica(`${sac.nome} vai sacar…`);
+    else if (modoTotal(sac)) dica(`${sac.nome}: bata na bola com a raquete para sacar`);
+    else dica(`${sac.nome}: balance a raquete para sacar`);
   }
 
-  // ======================= Fisica =======================
-  function passoFisica(dt) {
+  // ======================= Fisica da bola =======================
+  function passoFisica(dt, tOff) {
+    // contato com as raquetes do modo total (tambem com a bola parada na mao, no saque)
+    for (const jog of jogadores) if (jog.total) colidir(jog, tOff);
     if (!bola.ativa) return;
     const gEf = G * (1 + 0.45 * bola.spin);
     const zAntes = bola.p.z;
-    bola.v.y -= gEf * dt;
-    bola.v.multiplyScalar(1 - 0.08 * dt);     // um pouco de resistencia do ar
+    // queda livre exata no passo (igual a conta usada para mirar): p += v*dt - g*dt²/2
     bola.p.addScaledVector(bola.v, dt);
-    // rede
+    bola.p.y -= 0.5 * gEf * dt * dt;
+    bola.v.y -= gEf * dt;
     if (Math.sign(zAntes) !== Math.sign(bola.p.z) && Math.abs(bola.p.x) < LARG / 2 + 0.15 && bola.p.y < REDE + RAIO && bola.p.y > -0.02) {
       bola.p.z = Math.sign(zAntes) * (RAIO + 0.001);
       bola.v.z *= -0.22; bola.v.x *= 0.5; bola.v.y = Math.abs(bola.v.y) * 0.2;
       jogo.tocouRede = true; som('rede');
+      if (window.__jogo.eventos) window.__jogo.eventos.push({ e: 'rede', p: bola.p.toArray().map(x => +x.toFixed(2)), v: bola.v.toArray().map(x => +x.toFixed(1)), fase: jogo.fase });
     }
-    // mesa
     if (bola.v.y < 0 && bola.p.y < RAIO && bola.p.y > -0.04 && Math.abs(bola.p.x) <= LARG / 2 && Math.abs(bola.p.z) <= METADE) {
       bola.p.y = RAIO;
       bola.v.y = -bola.v.y * ELAST;
@@ -446,8 +581,7 @@
       bola.spin *= 0.6;
       quique(ladoDe(bola.p.z));
     }
-    // chao ou longe demais
-    if (bola.p.y < PISO + RAIO || Math.abs(bola.p.z) > 4.5 || Math.abs(bola.p.x) > 3.5) {
+    if (bola.p.y < PISO + RAIO || Math.abs(bola.p.z) > 5 || Math.abs(bola.p.x) > 3.5) {
       if (bola.p.y < PISO + RAIO) { bola.p.y = PISO + RAIO; bola.v.y = Math.abs(bola.v.y) * 0.5; bola.v.multiplyScalar(0.6); som('chao', 0.4); }
       fora();
       if (Math.abs(bola.v.y) < 0.3) bola.ativa = false;
@@ -455,17 +589,15 @@
   }
 
   // ======================= Computador =======================
-  function pensarCpu(i, dt) {
-    const jog = jogadores[i], nv = NIVEIS[jogo.nivel];
-    // saque
+  function pensarCpu(i) {
+    const jog = jogadores[i], nv = NIVEIS[CONF.nivel];
     if (jogo.fase === 'saque' && jogo.sacador === i) {
       if (jogo.tempoFase > 1.1) sacar(i, aleat(...nv.forca), aleat(-1, 1));
       return;
     }
     if (jogo.fase === 'recebido' && jogo.ultimo !== i) {
-      if (!jogo.cpu) {   // decide uma vez por bola
+      if (!jogo.cpu) {
         const vel = bola.v.length();
-        // bola rapida, com efeito ou de rally longo = mais chance de errar
         const chance = nv.falha + Math.max(0, vel - 4) * 0.03 + Math.max(0, bola.spin) * 0.05 + Math.min(0.08, jogo.rebatidas * 0.004);
         jogo.cpu = { zHit: Z_IDEAL + gauss() * nv.erro * 0.3, erra: Math.random() < chance };
       }
@@ -475,82 +607,139 @@
           const tempo = (zs - Z_IDEAL) / 0.55 + gauss() * nv.erro * 0.7;
           rebater(i, aleat(...nv.forca), clamp(tempo, -1.1, 1.1), aleat(-0.9, 0.9), aleat(0, 0.7));
           jogo.cpu = null;
-        } else jogo.cpu.erra = true;   // nao alcancou: deixa passar
+        } else jogo.cpu.erra = true;
       }
     }
   }
 
-  // Raquetes vao sozinhas ate a bola (o jogador so balanca)
-  function moverRaquetes(dt) {
+  // ======================= Movimento dos jogadores =======================
+  const vindoPara = jog => bola.ativa && jogo.ultimo !== jog.lado && bola.v.z * jog.s > 0.1 && ['voo', 'recebido', 'saque1', 'saque2'].includes(jogo.fase);
+  function atualizarJogadores(dt) {
     for (const jog of jogadores) {
-      let alvoX = 0, alvoY = 0.28, vel = jog.tipo === 'cpu' ? NIVEIS[jogo.nivel].vel : 7;
-      const vindo = bola.ativa && (jogo.fase === 'recebido' || jogo.fase === 'voo' || jogo.fase === 'saque2' || jogo.fase === 'saque1') && jogo.ultimo !== jog.lado;
-      if (jogo.fase === 'saque' && jogo.sacador === jog.lado) { alvoX = jog.s * 0.25; alvoY = 0.2; }
-      else if (vindo && bola.v.z * jog.s > 0.1) {
-        const t = clamp((Z_IDEAL * jog.s - bola.p.z) / bola.v.z, 0, 2);
-        alvoX = clamp(bola.p.x + bola.v.x * t, -1.3, 1.3);
-        alvoY = clamp(bola.p.y + 0.12, 0.05, 0.7);
-      }
-      jog.x += clamp(alvoX - jog.x, -vel * dt, vel * dt);
-      jog.y += clamp(alvoY - jog.y, -2.5 * dt, 2.5 * dt);
+      jog.espera = Math.max(0, jog.espera - dt);
       jog.anim = Math.max(0, jog.anim - dt * 5);
+      jog.total = jogo.tela === 'jogo' && modoTotal(jog);
+      const s = jog.s, corpo = jog.corpo;
+      if (jog.total) {
+        const c = celulares.get(jog.j), aj = ajuda();
+        // analogico: x = direita do jogador, y = para frente (mesa)
+        let vx = s * c.stick[0] * VEL_ANDAR, vd = -c.stick[1] * VEL_ANDAR;
+        if (vindoPara(jog) && aj.mover > 0) {
+          const t = clamp((s * (corpo.dist - 0.25) - bola.p.z) / bola.v.z, 0, 1.5);
+          const desejado = bola.p.x + bola.v.x * t - s * 0.6;    // bola do lado da raquete (forehand)
+          vx += clamp((desejado - corpo.x) * 5, -VEL_ANDAR, VEL_ANDAR) * aj.mover;
+        }
+        const nx = clamp(corpo.x + vx * dt, -X_MAX, X_MAX), nd = clamp(corpo.dist + vd * dt, DIST_MIN, DIST_MAX);
+        corpo.vx = (nx - corpo.x) / Math.max(dt, 1e-3); corpo.vz = s * (nd - corpo.dist) / Math.max(dt, 1e-3);
+        corpo.x = nx; corpo.dist = nd;
+        // raquete 1:1 com o celular, em volta do ombro
+        const A = matJogo(c, s), A0 = matJogo0(c, s), D = mulT(A, A0);            // rotacao desde a pose "pronto"
+        jog.ombro.set(corpo.x + s * OMBRO_LADO, OMBRO_Y, s * corpo.dist);
+        // mao a direita e a frente do ombro (posicao de forehand): o giro do braco empurra a face para frente
+        const dirN = V3(s * 0.8, -0.42, -s * 0.5).normalize();
+        const dir = mul3v(D, [dirN.x, dirN.y, dirN.z]);
+        jog.mao.copy(jog.ombro).addScaledVector(dir, BRACO);
+        const cima = mul3v(D, [0, 1, 0]);
+        jog.lamina.copy(jog.mao).addScaledVector(cima, LAMINA);
+        // ajuda na altura: o braco desce/sobe um pouco em direcao a altura em que a bola vai chegar
+        let alvoAj = 0;
+        if (aj.mover > 0 && jogo.fase === 'recebido' && vindoPara(jog)) {
+          const t = clamp((jog.lamina.z - bola.p.z) / bola.v.z, 0, 1);
+          const yPrev = bola.p.y + bola.v.y * t - 0.5 * G * t * t;
+          alvoAj = clamp((yPrev - jog.lamina.y) * aj.mover, -0.3, 0.3);
+        }
+        jog.ajusteY = lerp(jog.ajusteY || 0, alvoAj, Math.min(1, dt * 8));
+        jog.mao.y += jog.ajusteY; jog.lamina.y += jog.ajusteY;
+        jog.normal.copy(mul3v(D, [0, 0, -s])).normalize();
+        const w = mul3v(A, c.w);                                                   // giro no mundo do jogo (rad/s)
+        const braco = jog.lamina.clone().sub(jog.ombro);
+        jog.velLamina.copy(w.clone().cross(braco)).add(V3(corpo.vx, 0, corpo.vz));
+        jog.rotacao = D;
+      } else {
+        // raquete automatica (computador, teclado ou modo automatico)
+        let alvoX = 0, alvoY = 0.28, vel = jog.tipo === 'cpu' ? NIVEIS[CONF.nivel].vel : 7;
+        if (jogo.fase === 'saque' && jogo.sacador === jog.lado) { alvoX = s * 0.25; alvoY = 0.2; }
+        else if (vindoPara(jog)) {
+          const t = clamp((Z_IDEAL * s - bola.p.z) / bola.v.z, 0, 2);
+          alvoX = clamp(bola.p.x + bola.v.x * t, -1.3, 1.3);
+          alvoY = clamp(bola.p.y + 0.12, 0.05, 0.7);
+        }
+        jog.x += clamp(alvoX - jog.x, -vel * dt, vel * dt);
+        jog.y += clamp(alvoY - jog.y, -2.5 * dt, 2.5 * dt);
+        corpo.x = jog.x - s * 0.32; corpo.dist = Z_IDEAL + 0.4;
+        jog.ombro.set(corpo.x + s * OMBRO_LADO, OMBRO_Y, s * corpo.dist);
+        jog.lamina.set(jog.x + s * -0.12, jog.y + 0.08, s * (Z_IDEAL + 0.05));
+        jog.mao.copy(jog.lamina).add(V3(0, -0.2, 0));
+        jog.rotacao = null;
+      }
     }
   }
 
-  const qBase = [new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI), new THREE.Quaternion()];
-  const mTmp = new THREE.Matrix4(), qTmp = new THREE.Quaternion(), qAnim = new THREE.Quaternion();
-  function desenharRaquetes() {
+  const qBase = [new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI), new THREE.Quaternion()];
+  const mTmp = new THREE.Matrix4(), qTmp = new THREE.Quaternion(), qAnim = new THREE.Quaternion(), Y = V3(0, 1, 0);
+  function desenharJogadores() {
     for (const jog of jogadores) {
-      const r = jog.raquete;
-      r.visible = jog.tipo !== 'vazio';
-      r.position.set(jog.x + jog.s * -0.12, jog.y + 0.08, jog.s * (Z_IDEAL + 0.05));
-      // na camera de tras, a raquete de perto fica menor e transparente para nao tapar a bola
-      const perto = jogo.camera === 'atras' && jog.lado === 0 && jogo.tela !== 'menu';
-      r.userData.modelo.scale.setScalar(perto ? 1.1 : 1.45);
-      r.userData.transparencia(perto ? 0.45 : 1);
-      const c = jog.tipo === 'celular' ? celulares.get(jog.j) : null;
-      if (c) {
-        // celular -> mundo do jogo: X -> x*s, Y(frente) -> -z*s, Z(cima) -> y
-        const D = rotacaoRelativa(c), s = jog.s;
-        const M = [[s, 0, 0], [0, 0, 1], [0, -s, 0]];
-        const Rg = [[0,0,0],[0,0,0],[0,0,0]];
-        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
-          let v = 0; for (let k = 0; k < 3; k++) for (let m = 0; m < 3; m++) v += M[a][k] * D[k][m] * M[b][m];
-          Rg[a][b] = v;
-        }
-        mTmp.set(Rg[0][0], Rg[0][1], Rg[0][2], 0, Rg[1][0], Rg[1][1], Rg[1][2], 0, Rg[2][0], Rg[2][1], Rg[2][2], 0, 0, 0, 0, 1);
+      const r = jog.raquete, av = jog.avatar, ativo = jog.tipo !== 'vazio';
+      r.visible = av.corpo.visible = av.braco.visible = ativo;
+      if (!ativo) continue;
+      r.position.copy(jog.lamina);
+      if (jog.rotacao) {
+        const D = jog.rotacao;
+        mTmp.set(D[0][0], D[0][1], D[0][2], 0, D[1][0], D[1][1], D[1][2], 0, D[2][0], D[2][1], D[2][2], 0, 0, 0, 0, 1);
         qTmp.setFromRotationMatrix(mTmp);
         r.quaternion.copy(qTmp).multiply(qBase[jog.lado]);
-        // mira: quanto a raquete esta virada para a esquerda/direita (giro em torno do eixo vertical)
-        const f = [D[0][1], D[1][1]];
-        jog.mira = clamp(-Math.atan2(-f[0], f[1]) / 0.6, -1, 1);
       } else {
-        // computador/teclado: animacao simples de balanco
-        qAnim.setFromAxisAngle(new THREE.Vector3(0, 1, 0), jog.s * (jog.anim * 1.4 - 0.2));
-        r.quaternion.copy(qBase[jog.lado]).premultiply(qAnim);
+        const c = jog.tipo === 'celular' ? celulares.get(jog.j) : null;
+        if (c && c.C && temMovimento(c)) {
+          // modo automatico: a raquete gira com o celular, mas a posicao e automatica
+          const D = mulT(matJogo(c, jog.s), matJogo0(c, jog.s));
+          mTmp.set(D[0][0], D[0][1], D[0][2], 0, D[1][0], D[1][1], D[1][2], 0, D[2][0], D[2][1], D[2][2], 0, 0, 0, 0, 1);
+          qTmp.setFromRotationMatrix(mTmp);
+          r.quaternion.copy(qTmp).multiply(qBase[jog.lado]);
+          const f = mul3v(D, [0, 0, -jog.s]);
+          jog.mira = clamp(Math.atan2(jog.s * f.x, -jog.s * f.z) / 0.6, -1, 1);
+        } else {
+          qAnim.setFromAxisAngle(Y, jog.s * (jog.anim * 1.4 - 0.2));
+          r.quaternion.copy(qBase[jog.lado]).premultiply(qAnim);
+        }
       }
+      av.corpo.position.set(jog.corpo.x, 0, jog.s * jog.corpo.dist);
+      // braco do ombro ate a mao
+      const dir = jog.mao.clone().sub(jog.ombro), len = Math.max(0.05, dir.length());
+      av.braco.position.copy(jog.ombro).addScaledVector(dir, 0.5);
+      av.braco.quaternion.setFromUnitVectors(Y, dir.normalize());
+      av.braco.scale.set(1, len, 1);
     }
   }
 
   // ======================= Interface =======================
-  let tMsg = 0, tGolpe = 0;
+  let tMsg = 0; const tGolpe = [0, 0];
   function mostrarMensagem(t, sub = '', dur = 1.5) { $('mensagem').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); $('mensagem').classList.add('on'); tMsg = dur; }
-  function mostrarGolpe(t, i) { $('golpe').textContent = t; $('golpe').style.color = i === 0 ? 'var(--l1)' : 'var(--l2)'; $('golpe').classList.add('on'); tGolpe = 1.0; }
+  function mostrarGolpe(t, i) { const el = $('golpe' + i); el.textContent = t; el.style.color = i === 0 ? 'var(--l1)' : 'var(--l2)'; el.classList.add('on'); tGolpe[i] = 1.0; }
   function dica(t) { $('dica').textContent = t; }
   function atualizarPlacar() {
     for (const i of [0, 1]) {
       $('pts' + i).textContent = jogadores[i].pontos;
       $('nome' + i).textContent = jogadores[i].nome;
+      $('rotulo' + i).textContent = jogadores[i].nome;
       $('saque' + i).classList.toggle('on', jogo.sacador === i && jogo.tela !== 'menu');
     }
   }
-
   function nomeJogador(jog) {
     if (jog.tipo === 'celular') return `📱 Jogador ${jog.j}`;
     if (jog.tipo === 'teclado') return '⌨ Teclado';
-    if (jog.tipo === 'cpu') return `🤖 Computador (${NIVEIS[jogo.nivel].nome})`;
+    if (jog.tipo === 'cpu') return `🤖 Computador (${NIVEIS[CONF.nivel].nome})`;
     return '—';
   }
+  const COMO = {
+    total: `<b>Controle total:</b> segure o celular como raquete (tela virada para a TV) e aperte <b>◎</b> (ou <b>A</b>) para centralizar.<br>
+      • <b>Ande</b> com o analógico da tela do celular · a raquete na tela copia o celular: <b>incline, gire e mova</b> para alcançar a bola<br>
+      • A bola só volta se <b>encostar na raquete</b>: quanto mais rápido o movimento, mais forte a bola · escovar para cima dá efeito<br>
+      • Bater antes de quicar do seu lado é ponto do adversário · <b>Saque:</b> bata na bola que está na sua frente · <b>+</b> pausa`,
+    auto: `<b>Automático:</b> segure o celular como raquete e aperte <b>◎</b> (ou <b>A</b>) para centralizar. A raquete vai sozinha até a bola: você só <b>balança</b>.<br>
+      • <b>Na hora certa</b> = bola reta · <b>adiantado</b> = esquerda · <b>atrasado</b> = direita · <b>gire</b> para mirar · <b>forte</b> = rápida<br>
+      • <b>Saque:</b> balance quando a bola estiver na sua mão · <b>+</b> pausa`,
+  };
   let ultimoStatus = [];
   function atualizarMenu() {
     for (const i of [0, 1]) {
@@ -561,13 +750,16 @@
       vaga.querySelector('.obs').innerHTML = jog.tipo === 'vazio' ? 'ou Enter no teclado'
         : jog.tipo === 'cpu' ? 'Um amigo aperta <b>A</b> para entrar' : 'Pronto ✓';
     }
+    const doisHumanos = jogadores.every(j => j.tipo === 'celular' || j.tipo === 'teclado');
     $('linhaNivel').style.display = jogadores.some(j => j.tipo === 'cpu') ? '' : 'none';
-    document.querySelectorAll('[data-nivel]').forEach(b => b.classList.toggle('sel', +b.dataset.nivel === jogo.nivel));
-    document.querySelectorAll('[data-pontos]').forEach(b => b.classList.toggle('sel', +b.dataset.pontos === jogo.alvoPontos));
-    const humanos = jogadores.filter(j => j.tipo === 'celular' || j.tipo === 'teclado').length;
-    $('comecar').disabled = humanos === 0;
+    $('linhaAjuda').style.display = CONF.controle === 'total' ? '' : 'none';
+    $('linhaTela').style.display = doisHumanos ? '' : 'none';
+    const marcar = (attr, val) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('sel', b.dataset[attr] === String(val)));
+    marcar('nivel', CONF.nivel); marcar('pontos', CONF.alvoPontos); marcar('controle', CONF.controle); marcar('ajuda', CONF.ajuda); marcar('tela', CONF.tela);
+    $('comoJogar').innerHTML = COMO[CONF.controle] + '<br>Sem celular: <b>Enter</b> entra, <b>Espaço</b> rebate, <b>← →</b> miram · <b>C</b> troca a câmera.';
+    $('comecar').disabled = !jogadores.some(j => j.tipo === 'celular' || j.tipo === 'teclado');
     const lista = ultimoStatus.map(p => {
-      const c = celulares.get(p.j), mexendo = c && performance.now() - c.ativo < 1500;
+      const mexendo = temMovimento(celulares.get(p.j));
       return `<b>📱 Jogador ${p.j}</b> ${mexendo ? '🟢 movimento ok' : '⚪ sem movimento (entre no Modo Raquete)'}`;
     });
     $('listaCel').innerHTML = lista.length ? 'Celulares: ' + lista.join(' · ') : 'Nenhum celular conectado. Abra o controle no celular.';
@@ -585,14 +777,15 @@
   }
   function comecar() {
     if (jogadores.every(j => j.tipo === 'vazio' || j.tipo === 'cpu')) return;
-    for (const j of jogadores) { if (j.tipo === 'vazio') j.tipo = 'cpu'; j.pontos = 0; }
+    for (const j of jogadores) { if (j.tipo === 'vazio') j.tipo = 'cpu'; j.pontos = 0; j.corpo.x = 0; j.corpo.dist = 2.0; j.x = 0; }
     atualizarMenu();
     for (const j of jogadores) if (j.tipo === 'celular') centralizar(cel(j.j));
-    jogo.camera = jogadores[1].tipo === 'cpu' ? 'atras' : 'lado';
+    const doisHumanos = jogadores.every(j => j.tipo !== 'cpu');
+    jogo.camera = !doisHumanos ? 'atras' : CONF.tela === 'dividida' ? 'dividida' : 'lado';
     jogo.primeiroSacador = Math.random() < 0.5 ? 0 : 1;
-    jogo.tela = 'jogo'; jogo.pausado = false;
+    jogo.tela = 'jogo'; jogo.pausado = false; jogo.log = [];
     $('menu').classList.add('oculto');
-    mostrarMensagem('Vamos jogar!', 'Raquete centralizada: segure como na hora de rebater', 2);
+    mostrarMensagem('Vamos jogar!', CONF.controle === 'total' ? 'Raquete centralizada: segure na posição de "pronto"' : 'Raquete centralizada', 2);
     proximoSaque();
   }
   function voltarMenu() {
@@ -606,8 +799,12 @@
     if (sim) mostrarMensagem('⏸ Pausa', '+ continua · − volta ao menu', 999); else $('mensagem').classList.remove('on');
   }
 
-  document.querySelectorAll('[data-nivel]').forEach(b => b.addEventListener('click', () => { jogo.nivel = +b.dataset.nivel; atualizarMenu(); }));
-  document.querySelectorAll('[data-pontos]').forEach(b => b.addEventListener('click', () => { jogo.alvoPontos = +b.dataset.pontos; atualizarMenu(); }));
+  const opcao = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { fn(b.dataset[attr]); salvarConf(); atualizarMenu(); }));
+  opcao('nivel', v => CONF.nivel = +v);
+  opcao('pontos', v => CONF.alvoPontos = +v);
+  opcao('controle', v => CONF.controle = v);
+  opcao('ajuda', v => CONF.ajuda = +v);
+  opcao('tela', v => CONF.tela = v);
   $('comecar').addEventListener('click', comecar);
   $('trocar').addEventListener('click', () => {
     const [a, b] = jogadores;
@@ -618,14 +815,14 @@
   $('limpar').addEventListener('click', () => { jogadores[0].tipo = 'vazio'; jogadores[1].tipo = 'cpu'; jogadores[0].j = jogadores[1].j = null; atualizarMenu(); });
 
   // ======================= Entradas =======================
-  function ladoDoCelular(j) { return jogadores.findIndex(p => p.tipo === 'celular' && p.j === j); }
+  const ladoDoCelular = j => jogadores.findIndex(p => p.tipo === 'celular' && p.j === j);
   function botaoCelular(j, k, v) {
     if (!v) return;
     const i = ladoDoCelular(j);
     if (jogo.tela === 'menu') {
       if (k === 'A') { if (i < 0) entrar('celular', j); else comecar(); }
       else if (k === 'START' && i >= 0) comecar();
-      else if (k === 'LEFT' || k === 'RIGHT') { jogo.nivel = clamp(jogo.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); atualizarMenu(); }
+      else if (k === 'LEFT' || k === 'RIGHT') { CONF.nivel = clamp(CONF.nivel + (k === 'LEFT' ? -1 : 1), 0, 2); salvarConf(); atualizarMenu(); }
       return;
     }
     if (jogo.tela === 'fimJogo') { if (k === 'A' || k === 'START') comecar(); else if (k === 'BACK') voltarMenu(); return; }
@@ -646,7 +843,10 @@
     } else if (e.code === 'Space' && i >= 0) { e.preventDefault(); tentarGolpe(i, 0.55, 0.2); }
     else if (e.code === 'KeyP' || e.code === 'Escape') { if (jogo.tela === 'jogo') pausar(!jogo.pausado); }
     else if (e.code === 'KeyM' && (jogo.pausado || jogo.tela === 'fimJogo')) voltarMenu();
-    else if (e.code === 'KeyC') jogo.camera = jogo.camera === 'atras' ? 'lado' : 'atras';
+    else if (e.code === 'KeyC' && jogo.tela === 'jogo') {
+      const ordem = jogadores.every(j => j.tipo !== 'cpu') ? ['dividida', 'lado', 'atras'] : ['atras', 'lado'];
+      jogo.camera = ordem[(ordem.indexOf(jogo.camera) + 1) % ordem.length];
+    }
   });
   addEventListener('keyup', e => teclas.delete(e.code));
 
@@ -660,6 +860,7 @@
     monitor.onmessage = e => {
       const d = JSON.parse(e.data);
       if (d.t === 'm') movimento(cel(d.j), d.a, d.r, d.ts);
+      else if (d.t === 's') { if (d.k === 'L') cel(d.j).stick = [clamp(+d.x || 0, -1, 1), clamp(+d.y || 0, -1, 1)]; }
       else if (d.t === 'b') botaoCelular(d.j, d.k, d.v);
       else if (d.t === 'status') {
         ultimoStatus = d.jogadores;
@@ -673,9 +874,49 @@
     };
   }
 
+  // ======================= Cameras =======================
+  const camAlvo = [V3(), V3()], camPos = [V3(), V3()];
+  function cameraDoJogador(jog, i, dt, instantaneo) {
+    const s = jog.s, cx = jog.corpo.x;
+    // por cima do ombro direito: a propria raquete (forehand) fica a vista
+    camPos[i].set(cx + s * 0.32, 0.95, s * (jog.corpo.dist + 0.95));
+    camAlvo[i].set(cx * 0.4 + s * 0.2, -0.02, -s * 0.55);
+    const cam = cameras[i];
+    cam.position.lerp(camPos[i], instantaneo ? 1 : Math.min(1, dt * 6));
+    cam.lookAt(camAlvo[i]);
+  }
+  function renderizar(agora, dt) {
+    const W = innerWidth, H = innerHeight;
+    const dividida = jogo.tela !== 'menu' && jogo.camera === 'dividida';
+    document.body.classList.toggle('dividida', dividida);
+    renderer.setScissorTest(dividida);
+    const vistas = dividida ? [0, 1] : [0];
+    for (const v of vistas) {
+      const cam = cameras[v];
+      const x = dividida ? v * W / 2 : 0, w = dividida ? W / 2 : W;
+      cam.aspect = w / H; cam.fov = dividida ? 60 : 52; cam.updateProjectionMatrix();
+      if (jogo.tela === 'menu') {
+        cam.position.set(Math.sin(agora / 6000) * 3.4, 1.6, Math.cos(agora / 6000) * 3.4); cam.lookAt(0, 0, 0);
+      } else if (jogo.camera === 'lado') {
+        cam.position.lerp(V3(3.3, 1.45, 0), Math.min(1, dt * 4)); cam.lookAt(0, 0.05, 0);
+      } else {
+        cameraDoJogador(jogadores[v], v, dt, false);
+      }
+      // na propria visao: o proprio corpo some e a propria raquete fica transparente
+      for (const jog of jogadores) {
+        const meu = jogo.tela !== 'menu' && jogo.camera !== 'lado' && jog.lado === v;
+        jog.avatar.mats.forEach(m => { m.opacity = meu ? 0 : 1; });
+        jog.avatar.corpo.visible = jog.tipo !== 'vazio' && !meu;
+        jog.raquete.userData.transparencia(meu ? 0.55 : 1);
+      }
+      renderer.setViewport(x, 0, w, H);
+      if (dividida) renderer.setScissor(x, 0, w, H);
+      renderer.render(cena, cam);
+    }
+  }
+
   // ======================= Laco principal =======================
-  const camAlvo = new THREE.Vector3(), camPos = new THREE.Vector3();
-  function ajustarTela() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  function ajustarTela() { renderer.setSize(innerWidth, innerHeight); }
   addEventListener('resize', ajustarTela); ajustarTela();
 
   let anterior = performance.now();
@@ -684,55 +925,51 @@
 
     if (jogo.tela === 'jogo' && !jogo.pausado) {
       jogo.tempoFase += dt;
-      // golpes vindos dos celulares
       for (const jog of jogadores) {
         if (jog.tipo === 'teclado') jog.mira = (teclas.has('ArrowRight') ? 1 : 0) - (teclas.has('ArrowLeft') ? 1 : 0);
         if (jog.tipo !== 'celular') continue;
         const c = celulares.get(jog.j);
         if (!c) continue;
-        // balanco ainda subindo mas a bola esta saindo da zona: rebate agora
-        c.aoBalancar = () => { if (podeRebater(jog.lado) && bola.p.z * jog.s > Z_MAX - 0.25) { c.golpes.push({ forca: clamp((c.swing.pico - LIMIAR_GIRO) / 700, 0, 1), spin: clamp(1.6 * c.swing.beta / c.swing.pico, -1, 1), tPico: c.swing.tPico }); c.swing = null; c.fimSwing = performance.now(); } };
+        if (modoTotal(jog)) { c.golpes.length = 0; continue; }       // no modo total, so o contato conta
         while (c.golpes.length) { const g = c.golpes.shift(); tentarGolpe(jog.lado, g.forca, g.spin, g.tPico ? (performance.now() - g.tPico) / 1000 : 0); }
       }
-      for (const jog of jogadores) if (jog.tipo === 'cpu') pensarCpu(jog.lado, dt);
-      moverRaquetes(dt);
-      // bola na mao do sacador
+      for (const jog of jogadores) if (jog.tipo === 'cpu') pensarCpu(jog.lado);
+      atualizarJogadores(dt);
       if (jogo.fase === 'saque') {
-        const s = jogadores[jogo.sacador];
-        bola.p.set(s.x + s.s * -0.05, 0.22 + 0.07 * Math.abs(Math.sin(jogo.tempoFase * 3.2)), s.s * (METADE + 0.12));
+        const sac = jogadores[jogo.sacador];
+        if (sac.total) {
+          // bola parada a frente do sacador, subindo e descendo devagar
+          const s = sac.s;
+          bola.p.set(sac.lamina.x, sac.lamina.y + 0.02 + 0.04 * Math.sin(jogo.tempoFase * 2.5), s * (sac.corpo.dist - 0.4));
+        } else {
+          bola.p.set(sac.x + sac.s * -0.05, 0.22 + 0.07 * Math.abs(Math.sin(jogo.tempoFase * 3.2)), sac.s * (METADE + 0.12));
+        }
       }
-      const passos = 8;
-      for (let k = 0; k < passos; k++) passoFisica(dt / passos);
+      const passos = 10;
+      for (let k = 0; k < passos; k++) passoFisica(dt / passos, (k + 1) * dt / passos);
       if (jogo.fase === 'fim' && jogo.tempoFase > 1.6) proximoSaque();
     } else {
-      for (const jog of jogadores) if (jog.tipo === 'celular') { const c = celulares.get(jog.j); if (c) c.golpes.length = 0; }
-      if (jogo.tela === 'menu') { jogo.tempoFase += dt; bola.p.set(Math.sin(agora / 900) * 0.5, 0.18 + Math.abs(Math.sin(agora / 260)) * 0.35, Math.cos(agora / 1300) * 1.0); }
+      for (const c of celulares.values()) c.golpes.length = 0;
+      if (jogo.tela === 'menu') bola.p.set(Math.sin(agora / 900) * 0.5, 0.18 + Math.abs(Math.sin(agora / 260)) * 0.35, Math.cos(agora / 1300) * 1.0);
+      if (jogo.tela !== 'jogo') atualizarJogadores(0);
     }
 
-    // desenho
     bolaMesh.position.copy(bola.p);
     const sobreMesa = Math.abs(bola.p.x) <= LARG / 2 && Math.abs(bola.p.z) <= METADE && bola.p.y >= 0;
-    sombra.position.set(bola.p.x, sobreMesa ? 0.002 : PISO + 0.002, bola.p.z);
+    sombra.position.set(bola.p.x, sobreMesa ? 0.002 : PISO + 0.003, bola.p.z);
     sombra.material.opacity = clamp(0.55 - (bola.p.y - (sobreMesa ? 0 : PISO)) * 0.5, 0.12, 0.55);
     jogo.rastro.unshift(bola.p.clone()); if (jogo.rastro.length > N_RASTRO) jogo.rastro.pop();
     for (let k = 0; k < N_RASTRO; k++) { const p = jogo.rastro[Math.min(k, jogo.rastro.length - 1)] || bola.p; rastroPos.set([p.x, p.y, p.z], k * 3); }
     rastroGeo.attributes.position.needsUpdate = true;
     rastro.visible = bola.ativa;
-    desenharRaquetes();
-
-    if (jogo.tela === 'menu') { camPos.set(Math.sin(agora / 6000) * 3.4, 1.6, Math.cos(agora / 6000) * 3.4); camAlvo.set(0, 0, 0); }
-    else if (jogo.camera === 'atras') { camPos.set(bola.p.x * 0.15, 0.95, METADE + 1.65); camAlvo.set(0, -0.05, -0.55); }
-    else { camPos.set(3.3, 1.45, 0); camAlvo.set(0, 0.05, 0); }
-    camera.position.lerp(camPos, jogo.tela === 'menu' ? 1 : Math.min(1, dt * 4));
-    camera.lookAt(camAlvo);
+    desenharJogadores();
+    renderizar(agora, dt);
 
     if (tMsg > 0 && tMsg < 900) { tMsg -= dt; if (tMsg <= 0) $('mensagem').classList.remove('on'); }
-    if (tGolpe > 0) { tGolpe -= dt; if (tGolpe <= 0) $('golpe').classList.remove('on'); }
-    renderer.render(cena, camera);
+    for (const i of [0, 1]) if (tGolpe[i] > 0) { tGolpe[i] -= dt; if (tGolpe[i] <= 0) $('golpe' + i).classList.remove('on'); }
     requestAnimationFrame(quadro);
   }
 
-  // nomes do placar na visao de lado: o Lado 1 aparece a esquerda
   atualizarMenu();
   conectar();
   requestAnimationFrame(quadro);

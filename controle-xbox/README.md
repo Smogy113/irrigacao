@@ -93,7 +93,18 @@ Um jogo de tênis de mesa em 3D que roda no navegador do PC, usando os celulares
    Sozinho, você joga contra o **computador** (Fácil, Normal ou Difícil).
 4. Aperte **A** de novo (ou "Começar") para iniciar.
 
-**Como jogar:**
+**Dois modos de controle** (escolha no menu do jogo):
+
+🎯 **Total** (padrão), parecido com os jogos de esporte do Switch:
+- **Ande pela quadra** com o analógico que aparece na tela do Modo Raquete do celular.
+- A raquete do jogo **copia o celular 1:1**: incline, gire e mova o celular para levar a raquete até a bola.
+- A bola só volta se **encostar na raquete**. A força e a direção vêm do movimento de verdade, e escovar para cima dá efeito.
+- **Segure o celular como uma raquete** (tela virada para a TV) e aperte **◎** para centralizar na posição de "pronto".
+- **Ajuda na mira:** Nenhuma (física pura, difícil), Média ou Alta (corrige a mira, a altura e anda um pouco até a bola).
+- Bater na bola antes de ela quicar do seu lado é ponto do adversário (se ela ia para fora, o ponto é seu).
+- **2 jogadores = tela dividida:** cada um vê o jogo por cima do próprio ombro.
+
+🤖 **Automático** (mais fácil):
 - A raquete vai sozinha até a bola: você só **balança o celular** na hora certa.
 - **Na hora certa** = bola reta · **adiantado** = vai para a esquerda · **atrasado** = para a direita.
 - **Gire** a raquete para mirar · balanço **forte** = bola rápida · de **baixo para cima** = efeito.

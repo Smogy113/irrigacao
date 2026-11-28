@@ -160,13 +160,17 @@
   #raquete .btn { position: relative; }
   .rq-status { font-size: 14px; opacity: .85; }
   .rq-dica { font-size: 13px; opacity: .65; max-width: 320px; }
-  .rq-dpad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 4px;
-             width: min(44vw, 24vh); aspect-ratio: 1; }
+  .rq-dpad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 3px;
+             width: min(30vw, 15vh); aspect-ratio: 1; }
+  .rq-mover { display: flex; align-items: center; justify-content: center; gap: 6vw; }
+  #raquete .stick.rq-stick { position: relative; width: min(44vw, 22vh); height: min(44vw, 22vh); }
+  #raquete .stick.rq-stick .knob { width: 40%; height: 40%; margin: -20% 0 0 -20%; }
+  .rq-mover small { display: block; font-size: 11px; opacity: .6; margin-top: 4px; }
   .rq-dpad .btn { width: 100%; height: 100%; border-radius: 10px; font-size: 3.2vh; }
   .rq-dpad [data-f="UP"] { grid-area: 1 / 2; } .rq-dpad [data-f="DOWN"] { grid-area: 3 / 2; }
   .rq-dpad [data-f="LEFT"] { grid-area: 2 / 1; } .rq-dpad [data-f="RIGHT"] { grid-area: 2 / 3; }
-  .rqA { width: min(30vw, 15vh); height: min(30vw, 15vh); border-radius: 50%; font-size: 7vh; }
-  .rqB { width: min(84vw, 46vh); height: 11vh; border-radius: 3vh; font-size: 4.6vh; gap: 8px; }
+  .rqA { width: min(24vw, 11vh); height: min(24vw, 11vh); border-radius: 50%; font-size: 5.5vh; }
+  .rqB { width: min(84vw, 46vh); height: 9vh; border-radius: 3vh; font-size: 4vh; gap: 8px; }
   .rqB small { font-size: 2vh; font-weight: 400; opacity: .7; }
   .rq-linha { display: flex; gap: 5vw; justify-content: center; }
   .rqm { width: 19vw; height: 6.5vh; border-radius: 4vh; font-size: 3vh; }
@@ -254,13 +258,15 @@
 <div id="raquete">
   <div class="rq-status" id="rqStatus"></div>
   <div class="rq-dica">Segure como um <b>Wii Remote</b>: tela para cima e o topo do celular apontando para a TV.</div>
-  <div class="rq-dpad">
-    <div class="btn" data-f="UP">▲</div><div class="btn" data-f="LEFT">◀</div>
-    <div class="btn" data-f="RIGHT">▶</div><div class="btn" data-f="DOWN">▼</div>
+  <div class="rq-mover">
+    <div class="rq-dpad">
+      <div class="btn" data-f="UP">▲</div><div class="btn" data-f="LEFT">◀</div>
+      <div class="btn" data-f="RIGHT">▶</div><div class="btn" data-f="DOWN">▼</div>
+    </div>
+    <div><div class="stick rq-stick" id="RQS" data-s="L"><div class="knob"></div></div><small>andar (jogo)</small></div>
   </div>
-  <div class="btn rqA" data-f="A">A</div>
+  <div class="rq-linha" style="align-items:center"><div class="btn rqn" data-f="X">1</div><div class="btn rqA" data-f="A">A</div><div class="btn rqn" data-f="Y">2</div></div>
   <div class="rq-linha"><div class="btn rqm" data-f="BACK">−</div><div class="btn rqm" data-f="GUIDE">⌂</div><div class="btn rqm" data-f="START">+</div></div>
-  <div class="rq-linha"><div class="btn rqn" data-f="X">1</div><div class="btn rqn" data-f="Y">2</div></div>
   <div class="btn rqB" data-f="RT">B <small>gatilho</small></div>
   <div class="btn rqc" data-f="RB">◎ Recentrar mira</div>
   <div class="rq-sensor"><span id="rqHz">aguardando sensores…</span><i id="rqBarra"></i></div>
