@@ -16,7 +16,7 @@ import certificado
 import dsu
 import porta
 
-VERSAO = "2.1 (rastreio pela webcam)"
+VERSAO = "2.2 (endereco do Wi-Fi primeiro)"
 PORTA = int(os.environ.get("PORTA", "8000"))
 PORTA_HTTPS = int(os.environ.get("PORTA_HTTPS", "8443"))
 PASTA_STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -364,8 +364,39 @@ def ip_local():
         s.close()
 
 
+def tipo_ip(ip):
+    """(prioridade, descricao) de um endereco: rede local primeiro, VPNs por ultimo."""
+    try:
+        a, b = (int(x) for x in ip.split(".")[:2])
+    except ValueError:
+        return 9, "desconhecido"
+    if ip.startswith("192.168.137."):
+        return 1, "hotspot do Windows"
+    if ip.startswith("192.168.56."):
+        return 7, "VirtualBox (nao funciona no celular)"
+    if a == 192 and b == 168:
+        return 0, "rede local (Wi-Fi/cabo)"
+    if a == 10:
+        return 2, "rede local"
+    if a == 172 and 16 <= b <= 31:
+        return 3, "rede local ou adaptador virtual (WSL/Hyper-V)"
+    if a == 26:
+        return 8, "Radmin VPN (nao funciona no celular)"
+    if a == 25:
+        return 8, "Hamachi (nao funciona no celular)"
+    if a == 100 and 64 <= b <= 127:
+        return 8, "Tailscale/VPN (nao funciona no celular)"
+    if a == 169 and b == 254:
+        return 10, "sem rede"
+    return 5, "outra rede"
+
+
 def todos_ips():
-    ips = [ip_local()]
+    ips = []
+    try:
+        ips.append(ip_local())
+    except OSError:
+        pass
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ip = info[4][0]
@@ -373,7 +404,10 @@ def todos_ips():
                 ips.append(ip)
     except OSError:
         pass
-    return [ip for ip in ips if not ip.startswith("127.")] or ["127.0.0.1"]
+    ips = [ip for ip in ips if not ip.startswith("127.") and tipo_ip(ip)[0] < 10]
+    # rede local primeiro (o celular esta no Wi-Fi), VPNs por ultimo
+    ips.sort(key=lambda ip: tipo_ip(ip)[0])
+    return ips or ["127.0.0.1"]
 
 
 def mostrar_qr(url):
@@ -431,7 +465,8 @@ async def iniciar():
     if ctx:
         try:
             await web.TCPSite(runner, "0.0.0.0", PORTA_HTTPS, ssl_context=ctx).start()
-            links_https.extend(f"https://{ip}:{PORTA_HTTPS}" for ip in ips)
+            uteis = [ip for ip in ips if tipo_ip(ip)[0] < 7] or ips     # sem VPNs: o celular nao alcanca
+            links_https.extend(f"https://{ip}:{PORTA_HTTPS}" for ip in uteis)
             try:
                 await web.TCPSite(runner, "::", PORTA_HTTPS, ssl_context=ctx).start()
             except OSError:
@@ -457,10 +492,12 @@ async def iniciar():
         print("-" * 60)
     print("  Conecte o celular no MESMO Wi-Fi do PC e abra:")
     print(f"\n      {url}\n")
+    if tipo_ip(ips[0])[0] >= 7:
+        print("  ! Nao achei o endereco do Wi-Fi: o PC esta conectado na mesma rede dos celulares?\n")
     if len(ips) > 1:
-        print("  Outros enderecos deste PC (cabo USB, hotspot, outra rede):")
+        print("  Outros enderecos deste PC:")
         for ip in ips[1:]:
-            print(f"      http://{ip}:{PORTA}")
+            print(f"      http://{ip}:{PORTA}   ({tipo_ip(ip)[1]})")
         print()
     print(f"  Via cabo USB com conectar_usb.bat: http://localhost:{PORTA}\n")
     if sem_ipv6 is not None:
