@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { consultaOverpass, criarProvedorOsm } from '../src/providers/osm';
+
+const c = { lat: -23.55, lng: -46.63 };
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('provedor OpenStreetMap', () => {
+  it('traduz termos em etiquetas do OSM, com e sem acento', () => {
+    expect(consultaOverpass('Lanchonete', c, 2000)).toContain('["amenity"="fast_food"](around:2000,-23.55,-46.63)');
+    expect(consultaOverpass('Café', c, 2000)).toContain('["amenity"="cafe"]');
+    expect(consultaOverpass('pizzarias', c, 2000)).toContain('pizza');
+  });
+
+  it('busca por nome quando o termo não é uma categoria e remove aspas', () => {
+    const q = consultaOverpass('açaí "x"', c, 1500);
+    expect(q).toContain('["name"~"açaí x",i]');
+  });
+
+  it('lê lugares do Overpass e ignora os sem nome', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          elements: [
+            { type: 'node', id: 1, lat: -23.55, lon: -46.63, tags: { name: 'Lanche Bom', amenity: 'fast_food', 'addr:street': 'Rua A', 'addr:housenumber': '10' } },
+            { type: 'way', id: 2, center: { lat: -23.56, lon: -46.64 }, tags: { name: 'Burger', amenity: 'fast_food' } },
+            { type: 'node', id: 3, lat: -23.5, lon: -46.6, tags: { amenity: 'fast_food' } },
+          ],
+        }),
+      ),
+    );
+    const lugares = await criarProvedorOsm().buscarLugares('lanchonete', c, 2000);
+    expect(lugares.map((l) => l.nome)).toEqual(['Lanche Bom', 'Burger']);
+    expect(lugares[0]!.endereco).toBe('Rua A, 10');
+    expect(lugares[1]!.coord).toEqual({ lat: -23.56, lng: -46.64 });
+  });
+
+  it('converte a tabela do OSRM para minutos e usa estimativa se o serviço falhar', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ code: 'Ok', durations: [[600, 1200]] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const p = criarProvedorOsm();
+    const r = await p.matriz([c], [c, { lat: -23.6, lng: -46.7 }], 'carro');
+    expect(r.minutos).toEqual([[10, 20]]);
+    expect(r.estimado).toEqual([[false, false]]);
+
+    const t = await p.matriz([c], [c], 'transporte');
+    expect(t.minutos[0]![0]).toBeCloseTo(10 * 1.4 + 8);
+    expect(t.estimado[0]![0]).toBe(true);
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('erro', { status: 503 })));
+    const reserva = await p.matriz([c], [{ lat: -23.56, lng: -46.66 }], 'pe');
+    expect(reserva.estimado[0]![0]).toBe(true);
+    expect(reserva.minutos[0]![0]).toBeGreaterThan(20);
+  });
+});

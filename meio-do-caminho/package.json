@@ -1,0 +1,16 @@
+{
+  "name": "meio-do-caminho",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Encontra o ponto de encontro mais justo para um grupo de amigos.",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/server & npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web",
+    "start": "npm run start --workspace apps/server",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": { "node": ">=20" }
+}
