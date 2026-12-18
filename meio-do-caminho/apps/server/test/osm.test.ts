@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { consultaOverpass, criarProvedorOsm } from '../src/providers/osm';
+import { consultaOverpass, criarProvedorOsm, OPCOES_OSM_PADRAO, rotuloCategoria } from '../src/providers/osm';
 
 const c = { lat: -23.55, lng: -46.63 };
 
@@ -82,5 +82,45 @@ describe('trajetos OSRM', () => {
     const reserva = await p.rota(c, { lat: -23.56, lng: -46.65 }, 'carro');
     expect(reserva.estimado).toBe(true);
     expect(reserva.coords).toHaveLength(2);
+  });
+});
+
+describe('espelhos do Overpass', () => {
+  it('tenta o próximo servidor quando um está lotado', async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        chamadas.push(url);
+        if (url.includes('lotado')) return new Response('at capacity', { status: 504 });
+        if (url.includes('caiu')) throw new TypeError('fetch failed: read ECONNRESET');
+        return Response.json({ elements: [{ type: 'node', id: 9, lat: -23.5, lon: -46.6, tags: { name: 'Lanche Ok' } }] });
+      }),
+    );
+    const p = criarProvedorOsm({
+      ...OPCOES_OSM_PADRAO,
+      overpass: ['https://lotado.exemplo/api', 'https://caiu.exemplo/api', 'https://bom.exemplo/api'],
+    });
+    const lugares = await p.buscarLugares('lanchonete', c, 2000);
+    expect(lugares.map((l) => l.nome)).toEqual(['Lanche Ok']);
+    expect(chamadas).toHaveLength(3);
+  });
+
+  it('avisa o erro quando todos falham', async () => {
+    const f = vi.fn(async () => new Response('x', { status: 502 }));
+    vi.stubGlobal('fetch', f);
+    const p = criarProvedorOsm({ ...OPCOES_OSM_PADRAO, overpass: ['https://a.exemplo', 'https://b.exemplo'], esperaOverpassMs: 0 });
+    await expect(p.buscarLugares('bar', c, 2000)).rejects.toThrow(/502/);
+    expect(f).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('categorias', () => {
+  it('traduz etiquetas do OpenStreetMap para português', () => {
+    expect(rotuloCategoria({ cuisine: 'middle_eastern', amenity: 'fast_food' })).toBe('Árabe');
+    expect(rotuloCategoria({ cuisine: 'burger;pizza;sandwich' })).toBe('Hamburgueria, Pizzaria');
+    expect(rotuloCategoria({ amenity: 'fast_food' })).toBe('Lanchonete');
+    expect(rotuloCategoria({ cuisine: 'food_truck' })).toBe('Food truck');
+    expect(rotuloCategoria({})).toBeUndefined();
   });
 });

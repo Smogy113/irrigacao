@@ -72,7 +72,7 @@ Para usar mapas reais, rode sem `PROVEDOR=mock` (OpenStreetMap) ou com
 ## Testes
 
 ```bash
-npm test          # 30 testes: ranking, rotas, API, privacidade, provedor OSM
+npm test          # 33 testes: ranking, rotas, API, privacidade, provedor OSM
 npm run typecheck
 ```
 
@@ -104,7 +104,7 @@ sem ele o celular não libera a localização por GPS.
 - Os encontros ficam na memória do servidor: reiniciar apaga tudo, e não dá para rodar em mais de uma máquina. Próximo passo: Redis ou Postgres em `apps/server/src/store.ts`.
 - Os servidores públicos de mapas (OpenStreetMap, CARTO, Esri) têm regras de uso; para um app com muitos usuários, contrate um provedor de mapas (MapTiler, Stadia, Mapbox) e configure `VITE_TILE_URL`.
 - Com OpenStreetMap, transporte público é estimado (tempo de carro × 1,4 + 8 min).
-- Os servidores públicos do OpenStreetMap têm limite de uso; para muitos usuários, hospede os seus ou use o Google.
+- Os servidores públicos do OpenStreetMap têm limite de uso e o Overpass (busca de lugares) fica lotado com frequência. O app tenta vários espelhos em até 30 s (`OSM_OVERPASS_URL` aceita uma lista); para muitos usuários, hospede o seu ou use o Google.
 - Até 12 pessoas por encontro.
 
 ## Próximas versões (do roteiro)

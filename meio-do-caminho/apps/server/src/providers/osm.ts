@@ -14,14 +14,23 @@ import { buscarJson, matrizEstimada, rotaEstimada } from './util';
  */
 export interface OpcoesOsm {
   nominatim: string;
-  overpass: string;
+  /** Servidores Overpass, tentados em ordem até um responder. */
+  overpass: string[];
   osrm: Record<'carro' | 'pe' | 'bike', string>;
   userAgent: string;
+  /** Pausa antes da segunda rodada de tentativas no Overpass. */
+  esperaOverpassMs?: number;
 }
 
 export const OPCOES_OSM_PADRAO: OpcoesOsm = {
   nominatim: process.env.OSM_NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
-  overpass: process.env.OSM_OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter',
+  overpass: (
+    process.env.OSM_OVERPASS_URL ??
+    'https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass.kumi.systems/api/interpreter'
+  )
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean),
   osrm: {
     carro: process.env.OSM_OSRM_CARRO_URL ?? 'https://router.project-osrm.org/table/v1/driving',
     pe: process.env.OSM_OSRM_PE_URL ?? 'https://routing.openstreetmap.de/routed-foot/table/v1/driving',
@@ -71,6 +80,32 @@ export function consultaOverpass(termo: string, centro: Coord, raio: number): st
     corpo = `nwr["name"~"${nome}",i]["amenity"]${perto};nwr["name"~"${nome}",i]["shop"]${perto};nwr["cuisine"~"${nome}",i]${perto};`;
   }
   return `[out:json][timeout:20];(${corpo});out center tags 80;`;
+}
+
+const TRADUCAO: Record<string, string> = {
+  fast_food: 'Lanchonete', restaurant: 'Restaurante', cafe: 'Café', coffee_shop: 'Café', bar: 'Bar', pub: 'Bar',
+  biergarten: 'Bar', ice_cream: 'Sorveteria', bakery: 'Padaria', confectionery: 'Doceria', pastry: 'Doceria',
+  cinema: 'Cinema', mall: 'Shopping', park: 'Parque', bowling_alley: 'Boliche', karaoke_box: 'Karaokê',
+  burger: 'Hamburgueria', pizza: 'Pizzaria', sandwich: 'Sanduíches', middle_eastern: 'Árabe', arab: 'Árabe',
+  lebanese: 'Árabe', japanese: 'Japonesa', sushi: 'Sushi', chinese: 'Chinesa', korean: 'Coreana', thai: 'Tailandesa',
+  italian: 'Italiana', brazilian: 'Brasileira', regional: 'Regional', steak_house: 'Churrascaria', barbecue: 'Churrasco',
+  chicken: 'Frango', seafood: 'Frutos do mar', mexican: 'Mexicana', vegetarian: 'Vegetariana', vegan: 'Vegana',
+  coffee: 'Café', juice: 'Sucos', acai: 'Açaí', pastel: 'Pastelaria', hot_dog: 'Cachorro-quente', kebab: 'Kebab',
+  portuguese: 'Portuguesa', french: 'Francesa', german: 'Alemã', peruvian: 'Peruana', indian: 'Indiana',
+  donut: 'Donuts', crepe: 'Crepes', tapioca: 'Tapioca', breakfast: 'Café da manhã', international: 'Internacional',
+};
+
+/** Traduz a etiqueta do OpenStreetMap ("burger;pizza", "fast_food") para português. */
+export function rotuloCategoria(t: Record<string, string>): string | undefined {
+  const bruto = t.cuisine ?? t.amenity ?? t.shop ?? t.leisure;
+  if (!bruto) return undefined;
+  const nomes = bruto
+    .split(';')
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((x) => TRADUCAO[x] ?? x.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()));
+  return [...new Set(nomes)].join(', ') || undefined;
 }
 
 interface ElementoOverpass {
@@ -134,15 +169,33 @@ export function criarProvedorOsm(opcoes: OpcoesOsm = OPCOES_OSM_PADRAO): Provedo
     },
 
     async buscarLugares(termo, centro, raio): Promise<Lugar[]> {
-      const r = await buscarJson<{ elements: ElementoOverpass[] }>(
-        opcoes.overpass,
-        {
-          method: 'POST',
-          headers: { ...cabecalhos, 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ data: consultaOverpass(termo, centro, raio) }),
-        },
-        25000,
-      );
+      const consulta = consultaOverpass(termo, centro, raio);
+      let r: { elements: ElementoOverpass[] } | undefined;
+      let ultimoErro: unknown;
+      // Os servidores públicos ficam lotados com frequência: tenta cada espelho, em duas rodadas.
+      // Limite total de 30 s, para a pessoa não ficar esperando.
+      const tentativas = [...opcoes.overpass, ...opcoes.overpass];
+      const inicio = Date.now();
+      for (const [n, servidor] of tentativas.entries()) {
+        const resta = 30000 - (Date.now() - inicio);
+        if (resta < 3000) break;
+        if (n === opcoes.overpass.length) await new Promise((ok) => setTimeout(ok, opcoes.esperaOverpassMs ?? 1500));
+        try {
+          r = await buscarJson<{ elements: ElementoOverpass[] }>(
+            servidor,
+            {
+              method: 'POST',
+              headers: { ...cabecalhos, 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({ data: consulta }),
+            },
+            Math.min(12000, resta),
+          );
+          break;
+        } catch (erro) {
+          ultimoErro = erro;
+        }
+      }
+      if (!r) throw ultimoErro ?? new Error('Nenhum servidor Overpass configurado');
       const vistos = new Set<string>();
       const lugares: Lugar[] = [];
       for (const e of r.elements) {
@@ -158,7 +211,7 @@ export function criarProvedorOsm(opcoes: OpcoesOsm = OPCOES_OSM_PADRAO): Provedo
           nome: t.name,
           coord: { lat, lng },
           endereco: endereco(t),
-          categoria: t.cuisine ?? t.amenity ?? t.shop ?? t.leisure,
+          categoria: rotuloCategoria(t),
           link: `https://www.openstreetmap.org/${e.type}/${e.id}`,
           fonte: 'osm',
         });
