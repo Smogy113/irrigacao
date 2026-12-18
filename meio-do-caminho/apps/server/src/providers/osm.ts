@@ -1,6 +1,6 @@
-import type { Coord, Lugar, Modo } from '@mdc/core';
+import { simplificar, type Coord, type Lugar, type Modo, type Rota } from '@mdc/core';
 import type { MatrizResultado, Provedor, ResultadoGeocode } from './types';
-import { buscarJson, matrizEstimada } from './util';
+import { buscarJson, matrizEstimada, rotaEstimada } from './util';
 
 /**
  * Provedor gratuito baseado no OpenStreetMap:
@@ -101,6 +101,22 @@ export function criarProvedorOsm(opcoes: OpcoesOsm = OPCOES_OSM_PADRAO): Provedo
     return r.durations.map((linha) => linha.map((s) => (s === null ? null : s / 60)));
   }
 
+  async function rotaOsrm(baseTabela: string, o: Coord, d: Coord) {
+    const base = baseTabela.replace('/table/', '/route/');
+    const url = `${base}/${o.lng.toFixed(6)},${o.lat.toFixed(6)};${d.lng.toFixed(6)},${d.lat.toFixed(6)}?overview=full&geometries=geojson`;
+    const r = await buscarJson<{
+      code: string;
+      routes?: { duration: number; distance: number; geometry: { coordinates: [number, number][] } }[];
+    }>(url, { headers: cabecalhos });
+    const rota = r.routes?.[0];
+    if (r.code !== 'Ok' || !rota) throw new Error(`OSRM: ${r.code}`);
+    return {
+      coords: simplificar(rota.geometry.coordinates.map(([lng, lat]) => ({ lat, lng }))),
+      minutos: rota.duration / 60,
+      km: Math.round(rota.distance / 100) / 10,
+    };
+  }
+
   return {
     nome: 'osm',
 
@@ -164,6 +180,20 @@ export function criarProvedorOsm(opcoes: OpcoesOsm = OPCOES_OSM_PADRAO): Provedo
         return { minutos, estimado: minutos.map((l) => l.map(() => false)) };
       } catch {
         return matrizEstimada(origens, destinos, modo);
+      }
+    },
+
+    async rota(origem, destino, modo): Promise<Rota> {
+      try {
+        if (modo === 'transporte') {
+          // Trajeto de carro como aproximação do caminho do ônibus.
+          const r = await rotaOsrm(opcoes.osrm.carro, origem, destino);
+          return { ...r, minutos: Math.round(r.minutos * 1.4 + 8), estimado: true };
+        }
+        const r = await rotaOsrm(opcoes.osrm[modo], origem, destino);
+        return { ...r, minutos: Math.round(r.minutos), estimado: false };
+      } catch {
+        return rotaEstimada(origem, destino, modo);
       }
     },
   };

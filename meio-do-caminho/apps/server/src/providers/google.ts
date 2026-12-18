@@ -1,6 +1,6 @@
-import type { Lugar, Modo } from '@mdc/core';
+import { decodificarPolyline, simplificar, type Lugar, type Modo, type Rota } from '@mdc/core';
 import type { MatrizResultado, Provedor, ResultadoGeocode } from './types';
-import { buscarJson, matrizEstimada } from './util';
+import { buscarJson, matrizEstimada, rotaEstimada } from './util';
 
 /**
  * Provedor Google Maps Platform (pago, com cota gratuita mensal):
@@ -104,6 +104,42 @@ export function criarProvedorGoogle(chave: string): Provedor {
         return { minutos, estimado: minutos.map((l) => l.map(() => false)) };
       } catch {
         return matrizEstimada(origens, destinos, modo);
+      }
+    },
+
+    async rota(origem, destino, modo): Promise<Rota> {
+      const ponto = (c: { lat: number; lng: number }) => ({
+        location: { latLng: { latitude: c.lat, longitude: c.lng } },
+      });
+      try {
+        const corpo: Record<string, unknown> = {
+          origin: ponto(origem),
+          destination: ponto(destino),
+          travelMode: MODO_GOOGLE[modo],
+          languageCode: 'pt-BR',
+        };
+        if (modo === 'carro') corpo.routingPreference = 'TRAFFIC_AWARE';
+        const r = await buscarJson<{
+          routes?: { duration?: string; distanceMeters?: number; polyline?: { encodedPolyline?: string } }[];
+        }>('https://routes.googleapis.com/directions/v2:computeRoutes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': chave,
+            'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline',
+          },
+          body: JSON.stringify(corpo),
+        });
+        const rota = r.routes?.[0];
+        if (!rota?.polyline?.encodedPolyline || !rota.duration) throw new Error('Sem rota');
+        return {
+          coords: simplificar(decodificarPolyline(rota.polyline.encodedPolyline)),
+          minutos: Math.round(Number.parseInt(rota.duration, 10) / 60),
+          km: Math.round((rota.distanceMeters ?? 0) / 100) / 10,
+          estimado: false,
+        };
+      } catch {
+        return rotaEstimada(origem, destino, modo);
       }
     },
   };

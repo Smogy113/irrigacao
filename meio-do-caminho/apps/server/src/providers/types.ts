@@ -1,4 +1,4 @@
-import type { Coord, Lugar, Modo } from '@mdc/core';
+import type { Coord, Lugar, Modo, Rota } from '@mdc/core';
 
 export interface ResultadoGeocode {
   nome: string;
@@ -18,4 +18,6 @@ export interface Provedor {
   geocodificar(texto: string, perto?: Coord): Promise<ResultadoGeocode[]>;
   buscarLugares(termo: string, centro: Coord, raioMetros: number): Promise<Lugar[]>;
   matriz(origens: Coord[], destinos: Coord[], modo: Modo): Promise<MatrizResultado>;
+  /** Trajeto pelas ruas de uma origem até um destino. */
+  rota(origem: Coord, destino: Coord, modo: Modo): Promise<Rota>;
 }

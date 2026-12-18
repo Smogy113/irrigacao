@@ -45,6 +45,13 @@ Escolhidos pela variável `PROVEDOR`:
 
 Se o serviço de rotas falhar, o app estima o tempo pela distância e marca o resultado como "estimado".
 
+### Mapa e rotas
+
+- Três fundos de mapa, escolhidos no botão de camadas: **Ruas** (OpenStreetMap), **Claro** (CARTO) e **Satélite** (Esri). A variável `VITE_TILE_URL` troca a camada Ruas por outro servidor (por exemplo, um próprio ou pago, para muito tráfego).
+- Ao tocar em um lugar, o mapa desenha o trajeto de cada pessoa **pelas ruas** (OSRM no OpenStreetMap, Routes API no Google), com o tempo e a distância.
+- Privacidade: cada pessoa vê o próprio trajeto completo; nos trajetos dos outros, os primeiros 600 m são escondidos e trocados por uma linha pontilhada até a região aproximada.
+- Trajeto tracejado = estimado (serviço de rotas fora do ar, ou transporte público no OpenStreetMap, que usa o caminho de carro como aproximação).
+
 ## Rodar no computador
 
 Requer Node.js 20 ou mais novo.
@@ -65,7 +72,7 @@ Para usar mapas reais, rode sem `PROVEDOR=mock` (OpenStreetMap) ou com
 ## Testes
 
 ```bash
-npm test          # 25 testes: ranking, API, privacidade, provedor OSM
+npm test          # 30 testes: ranking, rotas, API, privacidade, provedor OSM
 npm run typecheck
 ```
 
@@ -95,7 +102,7 @@ sem ele o celular não libera a localização por GPS.
 ## Limitações desta versão
 
 - Os encontros ficam na memória do servidor: reiniciar apaga tudo, e não dá para rodar em mais de uma máquina. Próximo passo: Redis ou Postgres em `apps/server/src/store.ts`.
-- No mapa, a ligação de cada pessoa até o lugar é uma linha reta; o trajeto real abre no Google Maps ou Waze.
+- Os servidores públicos de mapas (OpenStreetMap, CARTO, Esri) têm regras de uso; para um app com muitos usuários, contrate um provedor de mapas (MapTiler, Stadia, Mapbox) e configure `VITE_TILE_URL`.
 - Com OpenStreetMap, transporte público é estimado (tempo de carro × 1,4 + 8 min).
 - Os servidores públicos do OpenStreetMap têm limite de uso; para muitos usuários, hospede os seus ou use o Google.
 - Até 12 pessoas por encontro.

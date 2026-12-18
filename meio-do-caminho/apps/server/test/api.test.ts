@@ -173,3 +173,45 @@ describe('app web', () => {
     expect((await app.inject({ url: '/api/nada' })).statusCode).toBe(404);
   });
 });
+
+describe('rotas pelas ruas', () => {
+  it('devolve o trajeto de todos, sem revelar o começo de ninguém', async () => {
+    const app = novoApp();
+    const { e, ana } = await encontroComTres(app);
+    const pub = (
+      await app.inject({
+        method: 'POST',
+        url: `/api/encontros/${e.id}/participantes/${ana.id}/busca`,
+        headers: { 'x-participante-token': ana.token },
+        payload: { termo: 'bar' },
+      })
+    ).json();
+    const lugar = pub.busca.resultados[0].lugar;
+
+    const r = await app.inject({ url: `/api/encontros/${e.id}/rotas?lugar=${encodeURIComponent(lugar.id)}` });
+    expect(r.statusCode).toBe(200);
+    const { rotas } = r.json();
+    expect(rotas).toHaveLength(3);
+    const daAna = rotas.find((x: { participanteId: string }) => x.participanteId === ana.id);
+    expect(daAna.inicioOculto).toBe(true);
+    expect(daAna.coords.at(-1)).toEqual(lugar.coord);
+    // A origem exata da Ana (-23.5614, -46.6559) não pode aparecer no trajeto público.
+    for (const c of daAna.coords) {
+      expect(Math.hypot(c.lat + 23.5614, c.lng + 46.6559)).toBeGreaterThan(0.004);
+    }
+
+    const completo = await app.inject({
+      url: `/api/encontros/${e.id}/participantes/${ana.id}/rota?lugar=${encodeURIComponent(lugar.id)}`,
+      headers: { 'x-participante-token': ana.token },
+    });
+    expect(completo.json().coords[0]).toEqual({ lat: -23.5614, lng: -46.6559 });
+    expect(completo.json().coords.length).toBeGreaterThan(2);
+
+    const semToken = await app.inject({
+      url: `/api/encontros/${e.id}/participantes/${ana.id}/rota?lugar=${encodeURIComponent(lugar.id)}`,
+    });
+    expect(semToken.statusCode).toBe(403);
+    const foraDaLista = await app.inject({ url: `/api/encontros/${e.id}/rotas?lugar=qualquer` });
+    expect(foraDaLista.statusCode).toBe(404);
+  });
+});

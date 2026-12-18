@@ -1,4 +1,4 @@
-import { estimarMinutos, type Coord, type Modo } from '@mdc/core';
+import { distanciaKm, estimarMinutos, type Coord, type Modo, type Rota } from '@mdc/core';
 import type { MatrizResultado } from './types';
 
 export class ErroProvedor extends Error {
@@ -25,5 +25,15 @@ export function matrizEstimada(origens: Coord[], destinos: Coord[], modo: Modo):
   return {
     minutos: origens.map((o) => destinos.map((d) => estimarMinutos(o, d, modo))),
     estimado: origens.map(() => destinos.map(() => true)),
+  };
+}
+
+/** Trajeto de reserva: linha reta com tempo estimado. */
+export function rotaEstimada(origem: Coord, destino: Coord, modo: Modo): Rota {
+  return {
+    coords: [origem, destino],
+    minutos: estimarMinutos(origem, destino, modo),
+    km: Math.round(distanciaKm(origem, destino) * 1.35 * 10) / 10,
+    estimado: true,
   };
 }

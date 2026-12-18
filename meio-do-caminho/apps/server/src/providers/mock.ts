@@ -1,4 +1,4 @@
-import { estimarMinutos, type Coord, type Lugar } from '@mdc/core';
+import { comprimentoKm, estimarMinutos, type Coord, type Lugar, type Rota } from '@mdc/core';
 import type { Provedor } from './types';
 import { matrizEstimada } from './util';
 
@@ -71,6 +71,29 @@ export function criarProvedorMock(): Provedor {
       return {
         minutos: origens.map((o) => destinos.map((d) => estimarMinutos(o, d, modo))),
         estimado: m.estimado.map((l) => l.map(() => false)),
+      };
+    },
+    async rota(origem, destino, modo): Promise<Rota> {
+      // Demonstração: trajeto em "escada", como ruas de um bairro em grade.
+      const rnd = semente(`${origem.lat}|${origem.lng}|${destino.lat}|${destino.lng}`);
+      const passos = 5 + Math.floor(rnd() * 4);
+      const coords: Coord[] = [origem];
+      let atual = origem;
+      for (let i = 1; i <= passos; i++) {
+        const f = i / passos;
+        const alvoLat = origem.lat + (destino.lat - origem.lat) * Math.min(1, f + (rnd() - 0.5) * 0.15);
+        const alvoLng = origem.lng + (destino.lng - origem.lng) * f;
+        const meio = i % 2 ? { lat: alvoLat, lng: atual.lng } : { lat: atual.lat, lng: alvoLng };
+        coords.push(meio);
+        atual = i === passos ? destino : { lat: alvoLat, lng: alvoLng };
+        coords.push(atual);
+      }
+      coords.push(destino);
+      return {
+        coords,
+        minutos: estimarMinutos(origem, destino, modo),
+        km: Math.round(comprimentoKm(coords) * 10) / 10,
+        estimado: false,
       };
     },
   };

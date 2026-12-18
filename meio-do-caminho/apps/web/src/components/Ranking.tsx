@@ -44,6 +44,7 @@ export function Ranking({
         {busca.resultados.length} lugares de "{busca.termo}"
         <small> · busca de {busca.por}</small>
       </h2>
+      <p className="nota dica">Toque em um lugar para ver no mapa a rota de cada pessoa pelas ruas.</p>
       {erro && <p className="erro">{erro}</p>}
       <ol>
         {busca.resultados.map((r, i) => {

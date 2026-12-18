@@ -11,6 +11,7 @@ import { Vencedor } from '../components/Vencedor';
 import { formatarQuando } from '../formato';
 import { lerSessao, type Sessao } from '../sessao';
 import { useEncontro } from '../useEncontro';
+import { useRotas } from '../useRotas';
 
 export function EncontroPage() {
   const { id = '' } = useParams();
@@ -26,6 +27,17 @@ export function EncontroPage() {
     const alvo = destaque ?? encontro?.vencedor ?? encontro?.busca?.resultados[0]?.lugar.id ?? null;
     return encontro?.busca?.resultados.find((r) => r.lugar.id === alvo) ?? null;
   }, [destaque, encontro]);
+
+  const versaoRotas = useMemo(
+    () => (encontro ? encontro.participantes.map((p) => `${p.id}:${p.modo}:${p.origem.lat},${p.origem.lng}`).join('|') : ''),
+    [encontro],
+  );
+  const { rotas, carregando: carregandoRotas } = useRotas(
+    id,
+    lugarDestacado?.lugar.id ?? null,
+    credencial,
+    `${versaoRotas}|${sessao?.origem.lat},${sessao?.origem.lng}|${encontro?.busca?.em ?? ''}`,
+  );
 
   if (erro) {
     return (
@@ -67,6 +79,8 @@ export function EncontroPage() {
             meuId={sessao?.id ?? null}
             minhaOrigem={participa ? (sessao?.origem ?? null) : null}
             destaque={lugarDestacado}
+            rotas={rotas}
+            carregandoRotas={carregandoRotas}
             aoEscolher={setDestaque}
           />
         </section>

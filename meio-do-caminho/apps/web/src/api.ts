@@ -1,4 +1,4 @@
-import type { Coord, Criterio, Modo, ResultadoLugar } from '@mdc/core';
+import type { Coord, Criterio, Modo, ResultadoLugar, Rota } from '@mdc/core';
 
 export interface ParticipantePublico {
   id: string;
@@ -32,6 +32,12 @@ export interface EncontroPublico {
   votos: Record<string, string>;
   contagem: Record<string, number>;
   vencedor: string | null;
+}
+
+export interface RotaPublica extends Rota {
+  participanteId: string;
+  /** true quando o começo foi escondido para proteger o endereço. */
+  inicioOculto: boolean;
 }
 
 export interface Credencial {
@@ -93,6 +99,16 @@ export const api = {
       method: 'PUT',
       headers: comToken(c),
       json: { lugarId },
+    }),
+
+  rotas: (id: string, lugarId: string) =>
+    pedir<{ lugarId: string; rotas: RotaPublica[] }>(
+      `/api/encontros/${id}/rotas?lugar=${encodeURIComponent(lugarId)}`,
+    ).then((r) => r.rotas),
+
+  minhaRota: (id: string, c: Credencial, lugarId: string) =>
+    pedir<RotaPublica>(`/api/encontros/${id}/participantes/${c.id}/rota?lugar=${encodeURIComponent(lugarId)}`, {
+      headers: comToken(c),
     }),
 
   geocodificar: (q: string, perto?: Coord | null) => {

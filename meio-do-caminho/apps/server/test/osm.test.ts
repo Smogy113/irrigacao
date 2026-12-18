@@ -54,3 +54,33 @@ describe('provedor OpenStreetMap', () => {
     expect(reserva.minutos[0]![0]).toBeGreaterThan(20);
   });
 });
+
+describe('trajetos OSRM', () => {
+  it('lê a geometria do trajeto e usa a rota de carro para transporte público', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        return Response.json({
+          code: 'Ok',
+          routes: [{ duration: 900, distance: 5400, geometry: { coordinates: [[-46.63, -23.55], [-46.64, -23.555], [-46.65, -23.56]] } }],
+        });
+      }),
+    );
+    const p = criarProvedorOsm();
+    const r = await p.rota(c, { lat: -23.56, lng: -46.65 }, 'pe');
+    expect(urls[0]).toContain('/routed-foot/route/v1/driving/-46.630000,-23.550000;-46.650000,-23.560000');
+    expect(r).toMatchObject({ minutos: 15, km: 5.4, estimado: false });
+    expect(r.coords).toHaveLength(3);
+
+    const t = await p.rota(c, { lat: -23.56, lng: -46.65 }, 'transporte');
+    expect(urls[1]).toContain('router.project-osrm.org/route/');
+    expect(t).toMatchObject({ minutos: 29, estimado: true });
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 500 })));
+    const reserva = await p.rota(c, { lat: -23.56, lng: -46.65 }, 'carro');
+    expect(reserva.estimado).toBe(true);
+    expect(reserva.coords).toHaveLength(2);
+  });
+});

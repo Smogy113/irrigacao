@@ -5,6 +5,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { calcularBusca } from './busca';
+import { rotaComCache, rotasDoGrupo } from './rotas';
 import type { Provedor } from './providers';
 import { ErroRegra, publico, Store } from './store';
 
@@ -21,6 +22,7 @@ const esquemas = {
     criterio: z.enum(['justo', 'equilibrado', 'total']).default('equilibrado'),
   }),
   voto: z.object({ lugarId: z.string().max(200).nullable() }),
+  rota: z.object({ lugar: z.string().min(1).max(200) }),
   geocode: z.object({
     q: z.string().trim().min(3).max(200),
     lat: z.coerce.number().optional(),
@@ -111,6 +113,28 @@ export function criarApp({ provedor, store = new Store(), pastaWeb, logger = fal
     const p = store.autenticar(e, req.params.pid, token(req));
     store.votar(e, p, esquemas.voto.parse(req.body).lugarId);
     return publico(e);
+  });
+
+  function lugarDaBusca(e: ReturnType<Store['obter']>, lugarId: string) {
+    const r = e.busca?.resultados.find((x) => x.lugar.id === lugarId);
+    if (!r) throw new ErroRegra('Lugar fora da lista', 404);
+    return r.lugar;
+  }
+
+  /** Trajetos pelas ruas de todos até um lugar (começo escondido, para não revelar endereços). */
+  app.get<{ Params: { id: string } }>('/api/encontros/:id/rotas', async (req) => {
+    const e = store.obter(req.params.id);
+    const lugar = lugarDaBusca(e, esquemas.rota.parse(req.query).lugar);
+    return { lugarId: lugar.id, rotas: await rotasDoGrupo(provedor, e.participantes, lugar.coord) };
+  });
+
+  /** O trajeto completo de quem pede, desde a porta de casa. */
+  app.get<{ Params: P }>('/api/encontros/:id/participantes/:pid/rota', async (req) => {
+    const e = store.obter(req.params.id);
+    const p = store.autenticar(e, req.params.pid, token(req));
+    const lugar = lugarDaBusca(e, esquemas.rota.parse(req.query).lugar);
+    const rota = await rotaComCache(provedor, p.origem, lugar.coord, p.modo);
+    return { ...rota, participanteId: p.id, inicioOculto: false };
   });
 
   app.get('/api/geocode', async (req) => {

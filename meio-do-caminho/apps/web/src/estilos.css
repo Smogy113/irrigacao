@@ -106,7 +106,16 @@ input:focus, select:focus, .botao:focus-visible { outline: 2px solid var(--verde
 
 .layout { flex: 1; display: flex; flex-direction: column; }
 .area-mapa { height: 42vh; min-height: 260px; position: sticky; top: 58px; z-index: 1; }
+.mapa-caixa { position: relative; height: 100%; }
 .mapa { height: 100%; width: 100%; background: #e8ecea; }
+.legenda-rota {
+  position: absolute; left: 10px; top: 10px; z-index: 500; max-width: calc(100% - 80px);
+  background: rgb(255 255 255 / 0.95); border-radius: 12px; padding: 8px 12px; box-shadow: var(--sombra);
+  display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--texto-2);
+}
+.legenda-rota strong { color: var(--texto); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leaflet-control-layers { border-radius: 12px !important; border: 0 !important; box-shadow: var(--sombra) !important; }
+.leaflet-control-layers-expanded { padding: 8px 12px; font-size: 0.9rem; }
 .area-mapa .leaflet-bottom { bottom: 14px; }
 .painel { padding: 14px; position: relative; z-index: 2; background: var(--fundo); margin-top: -14px; border-radius: 18px 18px 0 0; }
 
@@ -178,3 +187,5 @@ input:focus, select:focus, .botao:focus-visible { outline: 2px solid var(--verde
 .codigo { letter-spacing: 0.15em; font-size: 1.1rem; }
 
 .leaflet-container { font: inherit; }
+
+.ranking .dica { margin: -6px 0 10px; }
